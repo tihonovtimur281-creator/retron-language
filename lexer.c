@@ -7,10 +7,11 @@ int lexer(FILE *file, Token tokens[])
 
     while ((char_code = fgetc(file)) != EOF)
     {
-        if (token_count >= MAX_TOKENS - 1) {
+        if (token_count >= MAX_TOKENS - 1)
+        {
             break; // Защита от переполнения массива токенов
         }
-        
+
         if (isspace(char_code))
         {
             continue;
@@ -105,35 +106,35 @@ int lexer(FILE *file, Token tokens[])
             {
                 tokens[token_count].type = TOKEN_IDENTIFIER;
 
-                while (true)
-                {
-                    int next_char = fgetc(file);
+                // while (true)
+                // {
+                //     int next_char = fgetc(file);
 
-                    if (next_char == '[')
-                    {
-                        int next2_char = fgetc(file);
-                        if (next2_char == ']')
-                        {
-                            strcat(tokens[token_count].value, " ?");
-                            continue;
-                        }
-                        else
-                        {
-                            ungetc(next2_char, file);
-                            ungetc(next_char, file);
-                            break;
-                        }
-                    }
-                    else if(next_char == '=')
-                    {
-                        break;
-                    }
-                    else
-                    {
-                        ungetc(next_char, file);
-                        break;
-                    }
-                }
+                //     if (next_char == '[')
+                //     {
+                //         int next2_char = fgetc(file);
+                //         if (next2_char == ']')
+                //         {
+                //             strcat(tokens[token_count].value, " ?");
+                //             continue;
+                //         }
+                //         else
+                //         {
+                //             ungetc(next2_char, file);
+                //             ungetc(next_char, file);
+                //             break;
+                //         }
+                //     }
+                //     else if(next_char == '=')
+                //     {
+                //         break;
+                //     }
+                //     else
+                //     {
+                //         ungetc(next_char, file);
+                //         break;
+                //     }
+                // }
 
                 if (token_count > 0 && tokens[token_count - 1].type == TOKEN_KEYWORD && strcmp(tokens[token_count - 1].value, "class") == 0)
                 {
@@ -162,23 +163,65 @@ int lexer(FILE *file, Token tokens[])
         // digit
         if (isdigit(char_code))
         {
+            // int i = 0;
+            // tokens[token_count].type = TOKEN_NUMBER;
+
+            // tokens[token_count].value[i] = char_code;
+            // i++;
+
+            // while (isdigit((char_code = fgetc(file))) || char_code == '.')
+            // {
+            //     if (i < MAX_TOKEN_VALUE_LEN - 1)
+            //     {
+            //         tokens[token_count].value[i] = char_code;
+            //         i++;
+            //     }
+            // }
+
+            // ungetc(char_code, file);
+
+            // tokens[token_count].value[i] = '\0';
+            // token_count++;
+            // continue;
             int i = 0;
             tokens[token_count].type = TOKEN_NUMBER;
+            tokens[token_count].value[i++] = char_code;
 
-            tokens[token_count].value[i] = char_code;
-            i++;
-
-            while (isdigit((char_code = fgetc(file))) || char_code == '.')
+            bool has_dot = false;
+            while (1)
             {
-                if (i < MAX_TOKEN_VALUE_LEN - 1)
+                char_code = fgetc(file);
+                if (isdigit(char_code))
                 {
-                    tokens[token_count].value[i] = char_code;
-                    i++;
+                    if (i < MAX_TOKEN_VALUE_LEN - 1)
+                        tokens[token_count].value[i++] = char_code;
+                }
+                else if (char_code == '.' && !has_dot)
+                {
+                    // Заглядываем вперед: точка валидна только если за ней идет цифра
+                    int next = fgetc(file);
+                    if (isdigit(next))
+                    {
+                        has_dot = true;
+                        if (i < MAX_TOKEN_VALUE_LEN - 2)
+                        {
+                            tokens[token_count].value[i++] = '.';
+                            tokens[token_count].value[i++] = next;
+                        }
+                    }
+                    else
+                    {
+                        ungetc(next, file);
+                        ungetc(char_code, file);
+                        break;
+                    }
+                }
+                else
+                {
+                    ungetc(char_code, file);
+                    break;
                 }
             }
-
-            ungetc(char_code, file);
-
             tokens[token_count].value[i] = '\0';
             token_count++;
             continue;
