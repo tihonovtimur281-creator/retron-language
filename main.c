@@ -9,6 +9,10 @@
 
 #define MAX_TOKENS 100000
 #define MAX_TOKEN_VALUE_LEN 512
+#define MAX_CLASSES 1024
+
+char custom_types[MAX_CLASSES][MAX_TOKEN_VALUE_LEN];
+int custom_types_count = 0;
 
 typedef enum
 {
@@ -22,7 +26,7 @@ typedef enum
     TOKEN_CHAR,                                                                                 //? 7
     TOKEN_BRACKET, /* { } ( ) [ ] */                                                            //? 8
     TOKEN_OPERATOR, /* + - * / = ** == != > < >= <= */                                          //? 9
-    TOKEN_SYMBOLS /* , ; -> */                                                                  //? 10
+    TOKEN_SYMBOLS /* , ; -> . */                                                                //? 10
 } TokenType;
 
 typedef struct
@@ -30,6 +34,18 @@ typedef struct
     TokenType type;
     char value[MAX_TOKEN_VALUE_LEN];
 } Token;
+
+bool is_custom_type(const char *word)
+{
+    for (size_t i = 0; i < custom_types_count; i++)
+    {
+        if (strcmp(custom_types[i], word) == 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
 
 int lexer(FILE *file, Token tokens[])
 {
@@ -148,7 +164,27 @@ int lexer(FILE *file, Token tokens[])
                 }
                 else
                 {
-                    ungetc(char_code, file);
+                    ungetc(next_char, file);
+                }
+
+                if (token_count > 0 && tokens[token_count - 1].type == TOKEN_KEYWORD && strcmp(tokens[token_count - 1].value, "class") == 0)
+                {
+                    if (custom_types_count < MAX_CLASSES)
+                    {
+                        strcpy(custom_types[custom_types_count], word);
+                        custom_types_count++;
+                    }
+                }
+                else if (is_custom_type(word))
+                {
+                    if (tokens[token_count - 1].type == TOKEN_KEYWORD && strcmp(tokens[token_count - 1].value, "new") == 0)
+                    {
+                        tokens[token_count].type = TOKEN_IDENTIFIER;
+                    }
+                    else
+                    {
+                        tokens[token_count].type = TOKEN_TYPE;
+                    }
                 }
             }
 
@@ -172,6 +208,9 @@ int lexer(FILE *file, Token tokens[])
                     i++;
                 }
             }
+
+            ungetc(char_code, file);
+
             tokens[token_count].value[i] = '\0';
             token_count++;
             continue;
@@ -224,7 +263,7 @@ int lexer(FILE *file, Token tokens[])
             continue;
         }
         // ; ,
-        if (char_code == ';' || char_code == ',')
+        if (char_code == ';' || char_code == ',' || char_code == '.')
         {
             tokens[token_count].type = TOKEN_SYMBOLS;
             tokens[token_count].value[0] = char_code;
@@ -233,11 +272,10 @@ int lexer(FILE *file, Token tokens[])
             token_count++;
             continue;
         }
-
-        tokens[token_count].type = TOKEN_EOF;
-        strcpy(tokens[token_count].value, "EOF");
-        return token_count;
     }
+    tokens[token_count].type = TOKEN_EOF;
+    strcpy(tokens[token_count].value, "EOF");
+    return token_count;
 }
 
 int main(void)

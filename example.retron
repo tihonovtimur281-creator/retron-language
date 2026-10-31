@@ -18,6 +18,8 @@ fun -> int add(int a, int b) {
     return a + b;
 }
 
+float fl = 23.5
+
 echo add(12, 34);
 
 string in;
