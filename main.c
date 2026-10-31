@@ -148,23 +148,34 @@ int lexer(FILE *file, Token tokens[])
             {
                 tokens[token_count].type = TOKEN_IDENTIFIER;
 
-                int next_char = fgetc(file);
-                if (next_char == '[')
+                while (true)
                 {
-                    int next2_char = fgetc(file);
-                    if (next2_char == ']')
+                    int next_char = fgetc(file);
+
+                    if (next_char == '[')
                     {
-                        strcat(tokens[token_count].value, " arr");
+                        int next2_char = fgetc(file);
+                        if (next2_char == ']')
+                        {
+                            strcat(tokens[token_count].value, " ?");
+                            continue;
+                        }
+                        else
+                        {
+                            ungetc(next2_char, file);
+                            ungetc(next_char, file);
+                            break;
+                        }
+                    }
+                    else if(next_char == '=')
+                    {
+                        break;
                     }
                     else
                     {
-                        ungetc(next2_char, file);
                         ungetc(next_char, file);
+                        break;
                     }
-                }
-                else
-                {
-                    ungetc(next_char, file);
                 }
 
                 if (token_count > 0 && tokens[token_count - 1].type == TOKEN_KEYWORD && strcmp(tokens[token_count - 1].value, "class") == 0)
