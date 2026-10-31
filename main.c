@@ -21,7 +21,7 @@ typedef enum
     TOKEN_BOOL,                                                                                 //? 6
     TOKEN_CHAR,                                                                                 //? 7
     TOKEN_BRACKET, /* { } ( ) [ ] */                                                            //? 8
-    TOKEN_OPERATOR, /* + - * / ** == != > < >= <= */                                            //? 9
+    TOKEN_OPERATOR, /* + - * / = ** == != > < >= <= */                                          //? 9
     TOKEN_SYMBOLS /* , ; -> */                                                                  //? 10
 } TokenType;
 
@@ -132,18 +132,23 @@ int lexer(FILE *file, Token tokens[])
             {
                 tokens[token_count].type = TOKEN_IDENTIFIER;
 
-                char_code = fgetc(file);
-                if (char_code == '[' && (char_code = fgetc(file)) == ']')
+                int next_char = fgetc(file);
+                if (next_char == '[')
                 {
-                    tokens[token_count].value[i] = ' ';
-                    i++;
-                    tokens[token_count].value[i] = 'a';
-                    i++;
-                    tokens[token_count].value[i] = 'r';
-                    i++;
-                    tokens[token_count].value[i] = 'r';
-                    i++;
-                    tokens[token_count].value[i] = '\0';
+                    int next2_char = fgetc(file);
+                    if (next2_char == ']')
+                    {
+                        strcat(tokens[token_count].value, " arr");
+                    }
+                    else
+                    {
+                        ungetc(next2_char, file);
+                        ungetc(next_char, file);
+                    }
+                }
+                else
+                {
+                    ungetc(char_code, file);
                 }
             }
 
@@ -171,13 +176,13 @@ int lexer(FILE *file, Token tokens[])
             token_count++;
             continue;
         }
-        // double operator ** == != <= >= ->
-        if (char_code == '*' || char_code == '=' || char_code == '!' || char_code == '<' || char_code == '>' || char_code == '-')
+        // double operator ** == != <= >= -> and once operator
+        if (char_code == '*' || char_code == '=' || char_code == '!' || char_code == '<' || char_code == '>' || char_code == '-' || char_code == '+' || char_code == '/' || char_code == '&' || char_code == '|')
         {
             int next_char = fgetc(file);
             bool is_double = false;
 
-            if ((char_code == '*' && next_char == '*') || (char_code == '=' && next_char == '=') || (char_code == '!' && next_char == '=') || (char_code == '>' && next_char == '=') || (char_code == '<' && next_char == '='))
+            if ((char_code == '*' && next_char == '*') || (char_code == '=' && next_char == '=') || (char_code == '!' && next_char == '=') || (char_code == '>' && next_char == '=') || (char_code == '<' && next_char == '=') || (char_code == '&' && next_char == '&') || (char_code == '|' && next_char == '|'))
             {
                 tokens[token_count].type = TOKEN_OPERATOR;
                 tokens[token_count].value[0] = char_code;
@@ -199,14 +204,39 @@ int lexer(FILE *file, Token tokens[])
             if (!is_double)
             {
                 ungetc(next_char, file);
+
+                tokens[token_count].type = TOKEN_OPERATOR;
+                tokens[token_count].value[0] = char_code;
+                tokens[token_count].value[1] = '\0';
             }
 
             token_count++;
             continue;
         }
         // bracket
-        // once operator
+        if (char_code == '(' || char_code == ')' || char_code == '[' || char_code == ']' || char_code == '{' || char_code == '}')
+        {
+            tokens[token_count].type = TOKEN_BRACKET;
+            tokens[token_count].value[0] = char_code;
+            tokens[token_count].value[1] = '\0';
+
+            token_count++;
+            continue;
+        }
         // ; ,
+        if (char_code == ';' || char_code == ',')
+        {
+            tokens[token_count].type = TOKEN_SYMBOLS;
+            tokens[token_count].value[0] = char_code;
+            tokens[token_count].value[1] = '\0';
+
+            token_count++;
+            continue;
+        }
+
+        tokens[token_count].type = TOKEN_EOF;
+        strcpy(tokens[token_count].value, "EOF");
+        return token_count;
     }
 }
 
@@ -228,6 +258,8 @@ int main(void)
     }
 
     int token_count = lexer(input_file, tokens);
+
+    printf("%d\n", token_count);
 
     for (size_t i = 0; i < token_count; i++)
     {

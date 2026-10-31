@@ -2,7 +2,7 @@ class Person {
     int age;
     string name;
 
-    void get_value()
+    fun -> void get_value()
     {
         echo age, name;
     }
