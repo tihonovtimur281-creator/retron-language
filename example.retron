@@ -14,7 +14,7 @@ p.name = "zalupa";
 
 p.get_value();
 
-int add(int a, int b) {
+fun -> int add(int a, int b) {
     return a + b;
 }
 

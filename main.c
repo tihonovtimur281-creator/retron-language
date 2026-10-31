@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <windows.h>
 #include <string.h>
 #include <math.h>
 #include <stdlib.h>
@@ -9,21 +8,21 @@
 // #include "./optimizer.c"
 
 #define MAX_TOKENS 100000
-#define MAX_TOKEN_VALUE_LEN 256
+#define MAX_TOKEN_VALUE_LEN 512
 
 typedef enum
 {
     TOKEN_EOF = 0,
-    TOKEN_KEYWORD,    /* echo input if elseif else for while class new return continue break*/
-    TOKEN_TYPE,       /* char short int long float double bool string array void */
-    TOKEN_IDENTIFIER, /* имя переменной, функции, класса */
-    TOKEN_STRING,
-    TOKEN_NUMBER,
-    TOKEN_BOOL,
-    TOKEN_CHAR,
-    TOKEN_BRACKET,  /* { } ( ) [ ] */
-    TOKEN_OPERATOR, /* + - * / ** == != > < >= <= */
-    TOKEN_SYMBOLS   /* , ; */
+    TOKEN_KEYWORD, /* echo input if elseif else for while class new return continue break fun*/ //? 1
+    TOKEN_TYPE, /* char short int long float double bool string array void */                   //? 2
+    TOKEN_IDENTIFIER, /* имя переменной, функции, класса */                                     //? 3
+    TOKEN_STRING,                                                                               //? 4
+    TOKEN_NUMBER,                                                                               //? 5
+    TOKEN_BOOL,                                                                                 //? 6
+    TOKEN_CHAR,                                                                                 //? 7
+    TOKEN_BRACKET, /* { } ( ) [ ] */                                                            //? 8
+    TOKEN_OPERATOR, /* + - * / ** == != > < >= <= */                                            //? 9
+    TOKEN_SYMBOLS /* , ; -> */                                                                  //? 10
 } TokenType;
 
 typedef struct
@@ -50,6 +49,7 @@ int lexer(FILE *file, Token tokens[])
             {
                 continue;
             }
+            continue;
         }
         // string
         if (char_code == '"')
@@ -113,7 +113,7 @@ int lexer(FILE *file, Token tokens[])
 
             char *word = tokens[token_count].value;
             // keyword
-            if (strcmp(word, "if") == 0 || strcmp(word, "elseif") == 0 || strcmp(word, "else") == 0 || strcmp(word, "echo") == 0 || strcmp(word, "input") == 0 || strcmp(word, "for") == 0 || strcmp(word, "while") == 0 || strcmp(word, "class") == 0 || strcmp(word, "new") == 0 || strcmp(word, "return") == 0 || strcmp(word, "continue") == 0 || strcmp(word, "break") == 0)
+            if (strcmp(word, "if") == 0 || strcmp(word, "elseif") == 0 || strcmp(word, "else") == 0 || strcmp(word, "echo") == 0 || strcmp(word, "input") == 0 || strcmp(word, "for") == 0 || strcmp(word, "while") == 0 || strcmp(word, "class") == 0 || strcmp(word, "new") == 0 || strcmp(word, "return") == 0 || strcmp(word, "continue") == 0 || strcmp(word, "break") == 0 || strcmp(word, "fun") == 0)
             {
                 tokens[token_count].type = TOKEN_KEYWORD;
             }
@@ -167,12 +167,44 @@ int lexer(FILE *file, Token tokens[])
                     i++;
                 }
             }
-            tokens[token_count].value[i] == '\0';
+            tokens[token_count].value[i] = '\0';
+            token_count++;
+            continue;
+        }
+        // double operator ** == != <= >= ->
+        if (char_code == '*' || char_code == '=' || char_code == '!' || char_code == '<' || char_code == '>' || char_code == '-')
+        {
+            int next_char = fgetc(file);
+            bool is_double = false;
+
+            if ((char_code == '*' && next_char == '*') || (char_code == '=' && next_char == '=') || (char_code == '!' && next_char == '=') || (char_code == '>' && next_char == '=') || (char_code == '<' && next_char == '='))
+            {
+                tokens[token_count].type = TOKEN_OPERATOR;
+                tokens[token_count].value[0] = char_code;
+                tokens[token_count].value[1] = next_char;
+                tokens[token_count].value[2] = '\0';
+
+                is_double = true;
+            }
+            else if (char_code == '-' && next_char == '>')
+            {
+                tokens[token_count].type = TOKEN_SYMBOLS;
+                tokens[token_count].value[0] = char_code;
+                tokens[token_count].value[1] = next_char;
+                tokens[token_count].value[2] = '\0';
+
+                is_double = true;
+            }
+
+            if (!is_double)
+            {
+                ungetc(next_char, file);
+            }
+
             token_count++;
             continue;
         }
         // bracket
-        // double operator ** == != <= >=
         // once operator
         // ; ,
     }
@@ -180,6 +212,30 @@ int lexer(FILE *file, Token tokens[])
 
 int main(void)
 {
+    FILE *input_file = fopen("example.retron", "r");
+    if (!input_file)
+    {
+        printf("Ошибка чтения файла");
+        return 1;
+    }
+
+    Token *tokens = malloc(sizeof(Token) * MAX_TOKENS);
+    if (!tokens)
+    {
+        printf("Не удалось выделить память\n");
+        fclose(input_file);
+        return 1;
+    }
+
+    int token_count = lexer(input_file, tokens);
+
+    for (size_t i = 0; i < token_count; i++)
+    {
+        printf("{ %d, %s }\n", tokens[i].type, tokens[i].value);
+    }
+
+    fclose(input_file);
+    free(tokens);
 
     return 0;
 }
