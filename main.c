@@ -26,7 +26,54 @@ int main(void)
 
     for (size_t i = 0; i < token_count; i++)
     {
-        printf("{ %d, %s }\n", tokens[i].type, tokens[i].value);
+        if (tokens[i].type == TOKEN_EOF)
+        {
+            printf("{ EOF, %s }\n", tokens[i].value);
+        } 
+        else if (tokens[i].type == TOKEN_KEYWORD)
+        {
+            printf("{ KEYWORD, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_TYPE)
+        {
+            printf("{ TYPE, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_IDENTIFIER)
+        {
+            printf("{ IDENTIFIER, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_STRING)
+        {
+            printf("{ STRING, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_NUMBER)
+        {
+            printf("{ NUMBER, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_BOOL)
+        {
+            printf("{ BOOL, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_CHAR)
+        {
+            printf("{ CHAR, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_BRACKET)
+        {
+            printf("{ BRACKET, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_OPERATOR)
+        {
+            printf("{ OPERATOR, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_SYMBOLS)
+        {
+            printf("{ SYMBOLS, %s }\n", tokens[i].value);
+        }
+        else if (tokens[i].type == TOKEN_UNDEFINED)
+        {
+            printf("{ UNDEFINED, %s }\n", tokens[i].value);
+        }
     }
 
     fclose(input_file);
