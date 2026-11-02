@@ -18,7 +18,7 @@ fun -> int add(int a, int b) {
     return a + b;
 }
 
-float fl = 23.5
+float fl = 23.5;
 
 echo add(12, 34);
 
@@ -39,3 +39,6 @@ if(x == 5)
 float arr[] = [23.65, 43.98, 23.01];
 short arr1[][] = [[87.98, 34.001], [54.5, 23.03]];
 int arr2[][][];
+
+string str = "flll\"124";
+char ch = '\n';
