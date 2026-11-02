@@ -1,7 +1,6 @@
 #include "compiler.h"
 
-char custom_types[MAX_CLASSES][MAX_TOKEN_VALUE_LEN];
-int custom_types_count = 0;
+int error_count = 0;
 
 int main(void)
 {
@@ -20,6 +19,8 @@ int main(void)
         return 1;
     }
 
+    char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN];
+
     int token_count = lexer(input_file, tokens);
 
     printf("%d\n", token_count);
@@ -29,7 +30,7 @@ int main(void)
         if (tokens[i].type == TOKEN_EOF)
         {
             printf("{ EOF, %s }\n", tokens[i].value);
-        } 
+        }
         else if (tokens[i].type == TOKEN_KEYWORD)
         {
             printf("{ KEYWORD, %s }\n", tokens[i].value);
@@ -73,6 +74,14 @@ int main(void)
         else if (tokens[i].type == TOKEN_UNDEFINED)
         {
             printf("{ UNDEFINED, %s }\n", tokens[i].value);
+        }
+    }
+    error_count = check_undefined(errors, error_count, tokens, token_count);
+    if(error_count > 0)
+    {
+        for (size_t i = 0; i < error_count; i++)
+        {
+            printf("%s", errors[i]);
         }
     }
 

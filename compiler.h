@@ -10,6 +10,8 @@
 #define MAX_TOKENS 100000
 #define MAX_TOKEN_VALUE_LEN 512
 #define MAX_CLASSES 1024
+#define MAX_ERRORS 1024
+#define MAX_ERRORS_VALUE_LEN 512
 
 typedef enum
 {
@@ -33,11 +35,10 @@ typedef struct {
 } Token;
 
 // Глобальные переменные (объявляем как extern, чтобы не было дубликатов при линковке)
-extern char custom_types[MAX_CLASSES][MAX_TOKEN_VALUE_LEN];
-extern int custom_types_count;
 
 // Прототипы функций
 bool is_custom_type(const char *word);
 int lexer(FILE *file, Token tokens[]);
+int check_undefined(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 
 #endif // COMPILER_H
