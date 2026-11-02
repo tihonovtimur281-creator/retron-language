@@ -29,41 +29,47 @@ int lexer(FILE *file, Token tokens[])
         if (char_code == '"')
         {
             int i = 0;
-
             tokens[token_count].type = TOKEN_STRING;
             tokens[token_count].value[i] = '"';
             i++;
 
             bool closed = false;
 
-            while ((char_code = fgetc(file)) != '"' && char_code != EOF && i < MAX_TOKEN_VALUE_LEN - 2)
+            while (i < MAX_TOKEN_VALUE_LEN - 2)
             {
-                tokens[token_count].value[i] = char_code;
+                char_code = fgetc(file);
+                if (char_code == EOF)
+                {
+                    break;
+                }
+
                 if (char_code == '\\')
                 {
-                    tokens[token_count].value[i] = char_code;
+                    tokens[token_count].value[i] = '\\';
                     i++;
                     char_code = fgetc(file);
                     if (char_code == EOF)
                     {
                         break;
                     }
-                    tokens[token_count].value[i] = char_code;
-                    i++;
-                    continue;
+                    tokens[token_count].value[i++] = char_code;
                 }
-                i++;
-                if (char_code == '"')
+                else if (char_code == '"')
                 {
                     closed = true;
                     break;
+                }
+                else
+                {
+                    tokens[token_count].value[i] = char_code;
+                    i++;
                 }
             }
 
             if (!closed)
             {
                 tokens[token_count].type = TOKEN_ERROR;
-                strcat(tokens[token_count].value, "\runclosed double quote");
+                strcpy(tokens[token_count].value, "unclosed double quote");
             }
             else
             {
@@ -79,43 +85,51 @@ int lexer(FILE *file, Token tokens[])
         if (char_code == '\'')
         {
             int i = 0;
-            tokens[token_count].type = TOKEN_CHAR;
+            tokens[token_count].type = TOKEN_STRING;
             tokens[token_count].value[i] = '\'';
             i++;
 
             bool closed = false;
 
-            while ((char_code = fgetc(file)) != '\'' && char_code != EOF && i < MAX_TOKEN_VALUE_LEN - 2)
+            while (i < MAX_TOKEN_VALUE_LEN - 2)
             {
-                tokens[token_count].value[i] = char_code;
+                char_code = fgetc(file);
+                if (char_code == EOF)
+                {
+                    break;
+                }
+
                 if (char_code == '\\')
                 {
-                    tokens[token_count].value[i] = char_code;
+                    tokens[token_count].value[i] = '\\';
                     i++;
                     char_code = fgetc(file);
                     if (char_code == EOF)
                     {
                         break;
                     }
-                    tokens[token_count].value[i] = char_code;
-                    i++;
-                    continue;
+                    tokens[token_count].value[i++] = char_code;
                 }
-                i++;
-                if (char_code == '"')
+                else if (char_code == '\'')
                 {
                     closed = true;
                     break;
                 }
+                else
+                {
+                    tokens[token_count].value[i] = char_code;
+                    i++;
+                }
             }
+
             if (!closed)
             {
                 tokens[token_count].type = TOKEN_ERROR;
-                strcat(tokens[token_count].value, "\runclosed quote");
+                strcpy(tokens[token_count].value, "unclosed quote");
             }
             else
             {
-                tokens[token_count].value[i] = '"';
+                tokens[token_count].value[i] = '\'';
                 i++;
                 tokens[token_count].value[i] = '\0';
             }
@@ -173,53 +187,64 @@ int lexer(FILE *file, Token tokens[])
         {
             int i = 0;
             tokens[token_count].type = TOKEN_NUMBER;
-            tokens[token_count].value[i++] = char_code;
+            tokens[token_count].value[i] = char_code;
+            i++;
 
             bool has_dot = false;
-            while (1)
+            bool error_occurred = false;
+
+            while (true)
             {
                 char_code = fgetc(file);
                 if (isdigit(char_code))
                 {
                     if (i < MAX_TOKEN_VALUE_LEN - 1)
-                        tokens[token_count].value[i++] = char_code;
+                    {
+                        tokens[token_count].value[i] = char_code;
+                        i++;
+                    }
                 }
                 else if (char_code == '.' && !has_dot)
                 {
-                    // Заглядываем вперед: точка валидна только если за ней идет цифра
                     int next = fgetc(file);
                     if (isdigit(next))
                     {
                         has_dot = true;
                         if (i < MAX_TOKEN_VALUE_LEN - 2)
                         {
-                            tokens[token_count].value[i++] = '.';
-                            tokens[token_count].value[i++] = next;
+                            tokens[token_count].value[i] = '.';
+                            i++;
+                            tokens[token_count].value[i] = next;
+                            i++;
                         }
                     }
                     else
                     {
-                        if (next != EOF)
-                        {
-                            ungetc(next, file);
-                        }
-                        if (char_code != EOF)
-                        {
-                            ungetc(char_code, file);
-                        }
+                        if (next != EOF) ungetc(next, file);
+                        if (char_code != EOF) ungetc(char_code, file);
                         break;
                     }
                 }
+                else if (char_code == '.' && has_dot)
+                {
+                    tokens[token_count].type = TOKEN_ERROR;
+                    strcpy(tokens[token_count].value, "invalid second dot in a numeric literal");
+                    error_occurred = true;
+                    
+                    while ((char_code = fgetc(file)) != EOF && (isdigit(char_code) || char_code == '.'));
+                    if (char_code != EOF) ungetc(char_code, file);
+                    break;
+                }
                 else
                 {
-                    if (char_code != EOF)
-                    {
-                        ungetc(char_code, file);
-                    }
+                    if (char_code != EOF) ungetc(char_code, file);
                     break;
                 }
             }
-            tokens[token_count].value[i] = '\0';
+            if (!error_occurred)
+            {
+                tokens[token_count].value[i] = '\0';
+            }
             token_count++;
             continue;
         }

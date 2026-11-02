@@ -36,8 +36,6 @@ if(x == 5)
     echo y;
 }
 
-?
-^
 
 float arr[] = [23.65, 43.98, 23.01];
 short arr1[][] = [[87.98, 34.001], [54.5, 23.03]];
@@ -45,3 +43,4 @@ int arr2[][][];
 
 string str = "flll\"124";
 char ch = '\n';
+float x = 23.634;
