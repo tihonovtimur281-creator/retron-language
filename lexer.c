@@ -134,56 +134,6 @@ int lexer(FILE *file, Token tokens[])
             else
             {
                 tokens[token_count].type = TOKEN_IDENTIFIER;
-
-                // while (true)
-                // {
-                //     int next_char = fgetc(file);
-
-                //     if (next_char == '[')
-                //     {
-                //         int next2_char = fgetc(file);
-                //         if (next2_char == ']')
-                //         {
-                //             strcat(tokens[token_count].value, " ?");
-                //             continue;
-                //         }
-                //         else
-                //         {
-                //             ungetc(next2_char, file);
-                //             ungetc(next_char, file);
-                //             break;
-                //         }
-                //     }
-                //     else if(next_char == '=')
-                //     {
-                //         break;
-                //     }
-                //     else
-                //     {
-                //         ungetc(next_char, file);
-                //         break;
-                //     }
-                // }
-
-                // if (token_count > 0 && tokens[token_count - 1].type == TOKEN_KEYWORD && strcmp(tokens[token_count - 1].value, "class") == 0)
-                // {
-                //     if (custom_types_count < MAX_CLASSES)
-                //     {
-                //         strcpy(custom_types[custom_types_count], word);
-                //         custom_types_count++;
-                //     }
-                // }
-                // else if (is_custom_type(word))
-                // {
-                //     if (tokens[token_count - 1].type == TOKEN_KEYWORD && strcmp(tokens[token_count - 1].value, "new") == 0)
-                //     {
-                //         tokens[token_count].type = TOKEN_IDENTIFIER;
-                //     }
-                //     else
-                //     {
-                //         tokens[token_count].type = TOKEN_TYPE;
-                //     }
-                // }
             }
 
             token_count++;
@@ -192,26 +142,6 @@ int lexer(FILE *file, Token tokens[])
         // digit
         if (isdigit(char_code))
         {
-            // int i = 0;
-            // tokens[token_count].type = TOKEN_NUMBER;
-
-            // tokens[token_count].value[i] = char_code;
-            // i++;
-
-            // while (isdigit((char_code = fgetc(file))) || char_code == '.')
-            // {
-            //     if (i < MAX_TOKEN_VALUE_LEN - 1)
-            //     {
-            //         tokens[token_count].value[i] = char_code;
-            //         i++;
-            //     }
-            // }
-
-            // ungetc(char_code, file);
-
-            // tokens[token_count].value[i] = '\0';
-            // token_count++;
-            // continue;
             int i = 0;
             tokens[token_count].type = TOKEN_NUMBER;
             tokens[token_count].value[i++] = char_code;
@@ -324,6 +254,12 @@ int lexer(FILE *file, Token tokens[])
             token_count++;
             continue;
         }
+
+        tokens[token_count].type = TOKEN_UNDEFINED;
+        tokens[token_count].value[0] = char_code;
+        tokens[token_count].value[1] = '\0';
+        token_count++;
+        continue;
     }
     tokens[token_count].type = TOKEN_EOF;
     strcpy(tokens[token_count].value, "EOF");

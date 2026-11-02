@@ -23,7 +23,8 @@ typedef enum
     TOKEN_CHAR,
     TOKEN_BRACKET,
     TOKEN_OPERATOR,
-    TOKEN_SYMBOLS
+    TOKEN_SYMBOLS,
+    TOKEN_UNDEFINED,
 } TokenType;
 
 typedef struct {
