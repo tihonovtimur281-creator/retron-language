@@ -27,6 +27,7 @@ typedef enum
     TOKEN_OPERATOR,
     TOKEN_SYMBOLS,
     TOKEN_UNDEFINED,
+    TOKEN_ERROR,
 } TokenType;
 
 typedef struct {

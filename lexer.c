@@ -34,6 +34,8 @@ int lexer(FILE *file, Token tokens[])
             tokens[token_count].value[i] = '"';
             i++;
 
+            bool closed = false;
+
             while ((char_code = fgetc(file)) != '"' && char_code != EOF && i < MAX_TOKEN_VALUE_LEN - 2)
             {
                 tokens[token_count].value[i] = char_code;
@@ -51,11 +53,24 @@ int lexer(FILE *file, Token tokens[])
                     continue;
                 }
                 i++;
+                if (char_code == '"')
+                {
+                    closed = true;
+                    break;
+                }
             }
 
-            tokens[token_count].value[i] = '"';
-            i++;
-            tokens[token_count].value[i] = '\0';
+            if (!closed)
+            {
+                tokens[token_count].type = TOKEN_ERROR;
+                strcat(tokens[token_count].value, "\runclosed double quote");
+            }
+            else
+            {
+                tokens[token_count].value[i] = '"';
+                i++;
+                tokens[token_count].value[i] = '\0';
+            }
 
             token_count++;
             continue;
@@ -67,6 +82,8 @@ int lexer(FILE *file, Token tokens[])
             tokens[token_count].type = TOKEN_CHAR;
             tokens[token_count].value[i] = '\'';
             i++;
+
+            bool closed = false;
 
             while ((char_code = fgetc(file)) != '\'' && char_code != EOF && i < MAX_TOKEN_VALUE_LEN - 2)
             {
@@ -85,11 +102,23 @@ int lexer(FILE *file, Token tokens[])
                     continue;
                 }
                 i++;
+                if (char_code == '"')
+                {
+                    closed = true;
+                    break;
+                }
             }
-
-            tokens[token_count].value[i] = '\'';
-            i++;
-            tokens[token_count].value[i] = '\0';
+            if (!closed)
+            {
+                tokens[token_count].type = TOKEN_ERROR;
+                strcat(tokens[token_count].value, "\runclosed quote");
+            }
+            else
+            {
+                tokens[token_count].value[i] = '"';
+                i++;
+                tokens[token_count].value[i] = '\0';
+            }
 
             token_count++;
             continue;

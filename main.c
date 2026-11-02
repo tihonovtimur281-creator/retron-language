@@ -75,6 +75,10 @@ int main(void)
         {
             printf("{ UNDEFINED, %s }\n", tokens[i].value);
         }
+        else if (tokens[i].type == TOKEN_ERROR)
+        {
+            printf("{ ERROR, %s }\n", tokens[i].value);
+        }
     }
     error_count = check_undefined(errors, error_count, tokens, token_count);
     if(error_count > 0)
@@ -83,6 +87,10 @@ int main(void)
         {
             printf("%s", errors[i]);
         }
+    }
+    else
+    {
+        // логика компиляции
     }
 
     fclose(input_file);
