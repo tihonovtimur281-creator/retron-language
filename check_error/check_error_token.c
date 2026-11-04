@@ -2,11 +2,15 @@
 
 int check_error_token(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count)
 {
-    for (size_t i = 0; i < token_count; i++)
+    for (int i = 0; i < token_count; i++)
     {
-        if(tokens[i].type == TOKEN_ERROR)
+        if (tokens[i].type == TOKEN_ERROR)
         {
             sprintf(errors[error_count], "Error %s\n", tokens[i].value);
+            if (error_count >= MAX_ERRORS)
+            {
+                break;
+            }
             error_count++;
         }
     }

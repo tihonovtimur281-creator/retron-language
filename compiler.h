@@ -33,6 +33,8 @@ typedef enum
 typedef struct {
     TokenType type;
     char value[MAX_TOKEN_VALUE_LEN];
+    int line;
+    int column;
 } Token;
 
 // Глобальные переменные (объявляем как extern, чтобы не было дубликатов при линковке)

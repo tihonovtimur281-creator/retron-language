@@ -2,6 +2,9 @@
 
 int lexer(FILE *file, Token tokens[])
 {
+    int current_line = 1;
+    int current_column = 1;
+
     int token_count = 0;
     int char_code;
 
@@ -9,20 +12,34 @@ int lexer(FILE *file, Token tokens[])
     {
         if (token_count >= MAX_TOKENS - 1)
         {
-            break; // Защита от переполнения массива токенов
+            break;
         }
 
-        if (isspace(char_code))
+        if (char_code == '\n')
         {
+            current_line++;
+            current_column = 1;
             continue;
         }
+        if (isspace(char_code))
+        {
+            current_column++;
+            continue;
+        }
+
+        int start_line = current_line;
+        int start_column = current_column;
+
+        current_column++;
+
         // comments
         if (char_code == '#')
         {
             while ((char_code = fgetc(file)) != '\n' && char_code != EOF)
             {
-                continue;
             }
+            current_line++;
+            current_column = 1;
             continue;
         }
         // string
@@ -31,9 +48,12 @@ int lexer(FILE *file, Token tokens[])
             int i = 0;
             tokens[token_count].type = TOKEN_STRING;
             tokens[token_count].value[i] = '"';
+            tokens[token_count].line = start_line;
+            tokens[token_count].column = start_column;
             i++;
 
             bool closed = false;
+            current_column++;
 
             while (i < MAX_TOKEN_VALUE_LEN - 2)
             {
@@ -42,15 +62,24 @@ int lexer(FILE *file, Token tokens[])
                 {
                     break;
                 }
+                current_column++;
 
                 if (char_code == '\\')
                 {
                     tokens[token_count].value[i] = '\\';
                     i++;
                     char_code = fgetc(file);
+
                     if (char_code == EOF)
                     {
                         break;
+                    }
+                    current_column++;
+
+                    if (char_code == '\n')
+                    {
+                        current_line++;
+                        current_column = 1;
                     }
                     tokens[token_count].value[i++] = char_code;
                 }
@@ -61,6 +90,11 @@ int lexer(FILE *file, Token tokens[])
                 }
                 else
                 {
+                    if (char_code == '\n')
+                    {
+                        current_line++;
+                        current_column = 1;
+                    }
                     tokens[token_count].value[i] = char_code;
                     i++;
                 }
@@ -69,7 +103,7 @@ int lexer(FILE *file, Token tokens[])
             if (!closed)
             {
                 tokens[token_count].type = TOKEN_ERROR;
-                strcpy(tokens[token_count].value, "unclosed double quote");
+                snprintf(tokens[token_count].value, MAX_TOKEN_VALUE_LEN, "[line: %d, column: %d] unclosed double quote", tokens[token_count].line, tokens[token_count].column);
             }
             else
             {
@@ -85,11 +119,14 @@ int lexer(FILE *file, Token tokens[])
         if (char_code == '\'')
         {
             int i = 0;
-            tokens[token_count].type = TOKEN_STRING;
+            tokens[token_count].type = TOKEN_CHAR;
             tokens[token_count].value[i] = '\'';
+            tokens[token_count].line = start_line;
+            tokens[token_count].column = start_column;
             i++;
 
             bool closed = false;
+            current_column++;
 
             while (i < MAX_TOKEN_VALUE_LEN - 2)
             {
@@ -98,6 +135,7 @@ int lexer(FILE *file, Token tokens[])
                 {
                     break;
                 }
+                current_column++;
 
                 if (char_code == '\\')
                 {
@@ -108,6 +146,13 @@ int lexer(FILE *file, Token tokens[])
                     {
                         break;
                     }
+                    current_column++;
+
+                    if (char_code == '\n')
+                    {
+                        current_line++;
+                        current_column = 1;
+                    }
                     tokens[token_count].value[i++] = char_code;
                 }
                 else if (char_code == '\'')
@@ -117,6 +162,11 @@ int lexer(FILE *file, Token tokens[])
                 }
                 else
                 {
+                    if (char_code == '\n')
+                    {
+                        current_line++;
+                        current_column = 1;
+                    }
                     tokens[token_count].value[i] = char_code;
                     i++;
                 }
@@ -125,7 +175,7 @@ int lexer(FILE *file, Token tokens[])
             if (!closed)
             {
                 tokens[token_count].type = TOKEN_ERROR;
-                strcpy(tokens[token_count].value, "unclosed quote");
+                snprintf(tokens[token_count].value, MAX_TOKEN_VALUE_LEN, "[line: %d, column: %d] unclosed quote", tokens[token_count].line, tokens[token_count].column);
             }
             else
             {
@@ -142,9 +192,14 @@ int lexer(FILE *file, Token tokens[])
         {
             int i = 0;
             tokens[token_count].value[i] = char_code;
+            tokens[token_count].line = start_line;
+            tokens[token_count].column = start_column;
             i++;
+            current_column++;
+
             while (isalnum((char_code = fgetc(file))) || char_code == '_')
             {
+                current_column++;
                 if (i < MAX_TOKEN_VALUE_LEN - 1)
                 {
                     tokens[token_count].value[i] = char_code;
@@ -154,6 +209,7 @@ int lexer(FILE *file, Token tokens[])
             if (char_code != EOF)
             {
                 ungetc(char_code, file);
+                current_column--;
             }
             tokens[token_count].value[i] = '\0';
 
@@ -188,7 +244,10 @@ int lexer(FILE *file, Token tokens[])
             int i = 0;
             tokens[token_count].type = TOKEN_NUMBER;
             tokens[token_count].value[i] = char_code;
+            tokens[token_count].line = start_line;
+            tokens[token_count].column = start_column;
             i++;
+            current_column++;
 
             bool has_dot = false;
             bool error_occurred = false;
@@ -196,6 +255,7 @@ int lexer(FILE *file, Token tokens[])
             while (true)
             {
                 char_code = fgetc(file);
+                current_column++;
                 if (isdigit(char_code))
                 {
                     if (i < MAX_TOKEN_VALUE_LEN - 1)
@@ -207,6 +267,10 @@ int lexer(FILE *file, Token tokens[])
                 else if (char_code == '.' && !has_dot)
                 {
                     int next = fgetc(file);
+                    if (next != EOF)
+                    {
+                        current_column++;
+                    }
                     if (isdigit(next))
                     {
                         has_dot = true;
@@ -220,24 +284,43 @@ int lexer(FILE *file, Token tokens[])
                     }
                     else
                     {
-                        if (next != EOF) ungetc(next, file);
-                        if (char_code != EOF) ungetc(char_code, file);
+                        if (next != EOF)
+                        {
+                            ungetc(next, file);
+                            current_column--;
+                        }
+                        if (char_code != EOF)
+                        {
+                            ungetc(char_code, file);
+                            current_column--;
+                        }
                         break;
                     }
                 }
                 else if (char_code == '.' && has_dot)
                 {
                     tokens[token_count].type = TOKEN_ERROR;
-                    strcpy(tokens[token_count].value, "invalid second dot in a numeric literal");
+                    snprintf(tokens[token_count].value, MAX_TOKEN_VALUE_LEN, "[line: %d, column: %d] invalid second dot in a numeric literal", current_line, current_column);
                     error_occurred = true;
-                    
-                    while ((char_code = fgetc(file)) != EOF && (isdigit(char_code) || char_code == '.'));
-                    if (char_code != EOF) ungetc(char_code, file);
+
+                    while ((char_code = fgetc(file)) != EOF && (isdigit(char_code) || char_code == '.'))
+                    {
+                        current_column++;
+                    }
+                    if (char_code != EOF)
+                    {
+                        ungetc(char_code, file);
+                        current_column--;
+                    }
                     break;
                 }
                 else
                 {
-                    if (char_code != EOF) ungetc(char_code, file);
+                    if (char_code != EOF)
+                    {
+                        ungetc(char_code, file);
+                        current_column--;
+                    }
                     break;
                 }
             }
@@ -253,6 +336,10 @@ int lexer(FILE *file, Token tokens[])
         {
             int next_char = fgetc(file);
             bool is_double = false;
+            if (next_char != EOF)
+            {
+                current_column++;
+            }
 
             if ((char_code == '*' && next_char == '*') || (char_code == '=' && next_char == '=') || (char_code == '!' && next_char == '=') || (char_code == '>' && next_char == '=') || (char_code == '<' && next_char == '=') || (char_code == '&' && next_char == '&') || (char_code == '|' && next_char == '|') || (char_code == '+' && next_char == '+') || (char_code == '-' && next_char == '-'))
             {
@@ -260,6 +347,8 @@ int lexer(FILE *file, Token tokens[])
                 tokens[token_count].value[0] = char_code;
                 tokens[token_count].value[1] = next_char;
                 tokens[token_count].value[2] = '\0';
+                tokens[token_count].line = start_line;
+                tokens[token_count].column = start_column;
 
                 is_double = true;
             }
@@ -269,6 +358,8 @@ int lexer(FILE *file, Token tokens[])
                 tokens[token_count].value[0] = char_code;
                 tokens[token_count].value[1] = next_char;
                 tokens[token_count].value[2] = '\0';
+                tokens[token_count].line = start_line;
+                tokens[token_count].column = start_column;
 
                 is_double = true;
             }
@@ -278,11 +369,14 @@ int lexer(FILE *file, Token tokens[])
                 if (next_char != EOF)
                 {
                     ungetc(next_char, file);
+                    current_column--;
                 }
 
                 tokens[token_count].type = TOKEN_OPERATOR;
                 tokens[token_count].value[0] = char_code;
                 tokens[token_count].value[1] = '\0';
+                tokens[token_count].line = start_line;
+                tokens[token_count].column = start_column;
             }
 
             token_count++;
@@ -294,6 +388,8 @@ int lexer(FILE *file, Token tokens[])
             tokens[token_count].type = TOKEN_BRACKET;
             tokens[token_count].value[0] = char_code;
             tokens[token_count].value[1] = '\0';
+            tokens[token_count].line = start_line;
+            tokens[token_count].column = start_column;
 
             token_count++;
             continue;
@@ -304,6 +400,8 @@ int lexer(FILE *file, Token tokens[])
             tokens[token_count].type = TOKEN_SYMBOLS;
             tokens[token_count].value[0] = char_code;
             tokens[token_count].value[1] = '\0';
+            tokens[token_count].line = start_line;
+            tokens[token_count].column = start_column;
 
             token_count++;
             continue;
@@ -312,10 +410,13 @@ int lexer(FILE *file, Token tokens[])
         tokens[token_count].type = TOKEN_UNDEFINED;
         tokens[token_count].value[0] = char_code;
         tokens[token_count].value[1] = '\0';
+        tokens[token_count].line = start_line;
+        tokens[token_count].column = start_column;
+
         token_count++;
         continue;
     }
     tokens[token_count].type = TOKEN_EOF;
-    strcpy(tokens[token_count].value, "EOF");
+    snprintf(tokens[token_count].value, MAX_TOKEN_VALUE_LEN, "EOF");
     return token_count;
 }
