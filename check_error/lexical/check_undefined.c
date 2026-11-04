@@ -1,4 +1,4 @@
-#include "../compiler.h"
+#include "../../compiler.h"
 
 int check_undefined(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count)
 {
