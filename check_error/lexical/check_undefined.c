@@ -6,7 +6,7 @@ int check_undefined(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_cou
     {
         if (tokens[i].type == TOKEN_UNDEFINED)
         {
-            sprintf(errors[error_count], "Error unknow symbol %s\n", tokens[i].value);
+            sprintf(errors[error_count], "LexError: unknow symbol %s", tokens[i].value);
             if (error_count >= MAX_ERRORS)
             {
                 break;

@@ -1,7 +1,5 @@
 #include "compiler.h"
 
-int error_count = 0;
-
 int main(void)
 {
     FILE *input_file = fopen("example.retron", "r");
@@ -19,6 +17,7 @@ int main(void)
         return 1;
     }
 
+    int error_count = 0;
     char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN];
 
     int token_count = lexer(input_file, tokens);
@@ -82,11 +81,12 @@ int main(void)
     }
     error_count = check_undefined(errors, error_count, tokens, token_count);
     error_count = check_error_token(errors, error_count, tokens, token_count);
+    error_count = check_bracket_imbalance(errors, error_count, tokens, token_count);
     if(error_count > 0)
     {
         for (size_t i = 0; i < error_count; i++)
         {
-            printf("%s", errors[i]);
+            printf("%s\n", errors[i]);
         }
     }
     else

@@ -6,7 +6,7 @@ int check_error_token(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_c
     {
         if (tokens[i].type == TOKEN_ERROR)
         {
-            sprintf(errors[error_count], "Error %s\n", tokens[i].value);
+            sprintf(errors[error_count], "LexError: %s", tokens[i].value);
             if (error_count >= MAX_ERRORS)
             {
                 break;
