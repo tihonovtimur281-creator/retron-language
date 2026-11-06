@@ -86,7 +86,7 @@ typedef struct
 
 typedef struct
 {
-    Scope* class_scope;
+    struct Scope* class_scope;
 } ClassInfo;
 
 
@@ -108,13 +108,13 @@ typedef struct
     Symbol symbols[MAX_SCOPE_SYMBOL];
     int symbol_count;
 
-    Scope* parent;
+    struct Scope* parent;
 } Scope;
 
 typedef struct 
 {
-    Scope* global_scope;
-    Scope* current_scope;
+    struct Scope* global_scope;
+    struct Scope* current_scope;
 } SymbolTable;
 
 void symbol_table_init(SymbolTable* symbol_table);
