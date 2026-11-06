@@ -13,12 +13,12 @@ int check_presence_semicolon(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int 
                 if (next_token.line > current_token.line || next_token.type == TOKEN_EOF)
                 {
                     snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: absence of a semicolon after '%s' [line: %d, column: %d]", current_token.value, current_token.line, current_token.column + (int)strlen(current_token.value));
+                    if (error_count >= MAX_ERRORS)
+                    {
+                        break;
+                    }
+                    error_count++;
                 }
-                if (error_count >= MAX_ERRORS)
-                {
-                    break;
-                }
-                error_count++;
             }
         }
     }
