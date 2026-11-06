@@ -6,7 +6,7 @@ int check_presence_semicolon(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int 
     {
         Token current_token = tokens[i];
         Token next_token = tokens[i + 1];
-        if (current_token.type == TOKEN_IDENTIFIER || TOKEN_BOOL || TOKEN_NUMBER || TOKEN_CHAR || TOKEN_STRING || (current_token.type == TOKEN_BRACKET && (current_token.value[0] == ')' || current_token.value[0] == ']')))
+        if (current_token.type == TOKEN_IDENTIFIER || current_token.type == TOKEN_BOOL || current_token.type == TOKEN_NUMBER || current_token.type == TOKEN_CHAR || current_token.type == TOKEN_STRING || (current_token.type == TOKEN_BRACKET && (current_token.value[0] == ')' || current_token.value[0] == ']')))
         {
             if (next_token.type != TOKEN_OPERATOR && !(next_token.type == TOKEN_SYMBOLS && (strcmp(next_token.value, ";") == 0 || strcmp(next_token.value, ",") == 0)) && !(next_token.type == TOKEN_BRACKET && next_token.value[0] == '{'))
             {
