@@ -93,6 +93,7 @@ typedef struct
 typedef struct 
 {
     char name[MAX_TOKEN_VALUE_LEN];
+    SymbolKind kind;
 
     union 
     {
@@ -103,7 +104,7 @@ typedef struct
     
 } Symbol;
 
-typedef struct 
+typedef struct Scope 
 {
     Symbol symbols[MAX_SCOPE_SYMBOL];
     int symbol_count;
