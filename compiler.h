@@ -40,7 +40,6 @@ typedef struct {
 // Глобальные переменные (объявляем как extern, чтобы не было дубликатов при линковке)
 
 // Прототипы функций
-bool is_custom_type(const char *word);
 int lexer(FILE *file, Token tokens[]);
 int check_undefined(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_error_token(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
