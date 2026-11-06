@@ -45,7 +45,6 @@ bool symbol_table_add(SymbolTable *table, Symbol sym)
     {
         if (strcmp(table->current_scope->symbols[i].name, sym.name) == 0)
         {
-            printf("SemanticError: name %s is already taken", sym.name);
             return false;
         }
     }
