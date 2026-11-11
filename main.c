@@ -86,6 +86,7 @@ int main(void)
     error_count = check_excessive_semicolon(errors, error_count, tokens, token_count);
     error_count = check_function_declaration(errors, error_count, tokens, token_count);
     error_count = check_class_declaration(errors, error_count, tokens, token_count);
+    error_count = check_expression(errors, error_count, tokens, token_count);
     if(error_count > 0)
     {
         for (size_t i = 0; i < error_count; i++)
