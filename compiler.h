@@ -52,5 +52,6 @@ int check_expression(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_co
 int check_loop(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 
 int where_round_bracket_end(Token tokens[], int token_count, int index_start_bracket);
+int where_figure_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 
 #endif // COMPILER_H
