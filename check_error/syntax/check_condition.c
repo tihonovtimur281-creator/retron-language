@@ -12,9 +12,9 @@ int check_condition(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_cou
             current_token = tokens[i];
 
             int end_bracket_index = where_round_bracket_end(tokens, token_count, i);
-            if (end_bracket_index != -1)
+            if (end_bracket_index == -1)
             {
-                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: incorrect condition in an 'if' or 'elseif' construct [line: %d, column: %d]");
+                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: incorrect condition in an 'if' or 'elseif' construct [line: %d, column: %d]", current_token.line, current_token.column);
                 error_count++;
             }
 
@@ -92,7 +92,7 @@ int check_condition(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_cou
             Token next_token = tokens[i + 1];
             if (!(next_token.type == TOKEN_BRACKET && strcmp(next_token.value, "{") == 0))
             {
-                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: incorrect spelling of the 'else' construct [line: %d, column: %d]");
+                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: incorrect spelling of the 'else' construct [line: %d, column: %d]", current_token.line, current_token.column);
                 error_count++;
             }
         }
