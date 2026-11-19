@@ -42,16 +42,12 @@ int check_io(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Tok
                             i = end_bracket + 1;
                             expect_param = false;
                         }
-                        else if (current_token.type == TOKEN_IDENTIFIER && i + 2 < token_count &&
-                                 tokens[i + 1].type == TOKEN_SYMBOLS && strcmp(tokens[i + 1].value, ".") == 0 &&
-                                 tokens[i + 2].type == TOKEN_IDENTIFIER)
+                        else if (current_token.type == TOKEN_IDENTIFIER && i + 2 < token_count && tokens[i + 1].type == TOKEN_SYMBOLS && strcmp(tokens[i + 1].value, ".") == 0 && tokens[i + 2].type == TOKEN_IDENTIFIER)
                         {
                             i += 3;
                             expect_param = false;
                         }
-                        else if (current_token.type == TOKEN_IDENTIFIER || current_token.type == TOKEN_BOOL ||
-                                 current_token.type == TOKEN_CHAR || current_token.type == TOKEN_NUMBER ||
-                                 current_token.type == TOKEN_STRING)
+                        else if (current_token.type == TOKEN_IDENTIFIER || current_token.type == TOKEN_BOOL || current_token.type == TOKEN_CHAR || current_token.type == TOKEN_NUMBER || current_token.type == TOKEN_STRING)
                         {
                             i++;
                             expect_param = false;
