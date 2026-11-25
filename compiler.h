@@ -12,6 +12,8 @@
 #define MAX_CLASSES 1024
 #define MAX_ERRORS 1024
 #define MAX_ERRORS_VALUE_LEN 512
+#define MAX_FUNCTION_PARAM 128
+#define MAX_SCOPE_SYMBOL 2048
 
 typedef enum
 {
@@ -30,14 +32,99 @@ typedef enum
     TOKEN_ERROR,
 } TokenType;
 
-typedef struct {
+typedef struct
+{
     TokenType type;
     char value[MAX_TOKEN_VALUE_LEN];
     int line;
     int column;
 } Token;
 
-// Глобальные переменные (объявляем как extern, чтобы не было дубликатов при линковке)
+// таблица символов
+
+typedef enum
+{
+    TYPE_CHAR,
+    TYPE_SHORT,
+    TYPE_INT,
+    TYPE_LONG,
+    TYPE_FLOAT,
+    TYPE_DOUBLE,
+    TYPE_BOOL,
+    TYPE_STRING,
+    TYPE_VOID,
+    TYPE_CUSTOM,
+} DataType;
+
+typedef enum
+{
+    KIND_VARIABLE,
+    KIND_FUNCTION,
+    KIND_CLASS
+} SymbolKind;
+
+
+typedef struct 
+{
+    DataType type;
+
+    char custom_type_name[MAX_TOKEN_VALUE_LEN];
+
+    bool is_array;
+    int array_dimension;
+} VariableInfo;
+
+typedef struct
+{
+    DataType return_type;
+
+    char return_custom_name[MAX_TOKEN_VALUE_LEN];
+
+    int param_count;
+    DataType param_types[MAX_FUNCTION_PARAM];
+} FunctionInfo;
+
+typedef struct
+{
+    struct Scope* class_scope;
+} ClassInfo;
+
+
+typedef struct 
+{
+    char name[MAX_TOKEN_VALUE_LEN];
+    SymbolKind kind;
+
+    union 
+    {
+        VariableInfo var;
+        FunctionInfo fnc;
+        ClassInfo cls;
+    } details;
+    
+} Symbol;
+
+typedef struct
+{
+    Symbol symbols[MAX_SCOPE_SYMBOL];
+    int symbol_count;
+
+    struct Scope* parent;
+} Scope;
+
+typedef struct 
+{
+    struct Scope* global_scope;
+    struct Scope* current_scope;
+} SymbolTable;
+
+void symbol_table_init(SymbolTable* symbol_table);
+void symbol_table_enter_scope(SymbolTable* table);
+void symbol_table_exit_scope(SymbolTable* table);
+bool symbol_table_add(SymbolTable* table, Symbol sym);
+Symbol* symbol_table_lookup(SymbolTable* table, const char* name);
+Symbol* symbol_table_lookup_in_class(Symbol* class_sym, const char* field_name);
+void symbol_table_free(SymbolTable* table);
 
 // Прототипы функций
 int lexer(FILE *file, Token tokens[]);
