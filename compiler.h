@@ -104,7 +104,7 @@ typedef struct
     
 } Symbol;
 
-typedef struct
+typedef struct Scope
 {
     Symbol symbols[MAX_SCOPE_SYMBOL];
     int symbol_count;
