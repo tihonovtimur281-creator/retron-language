@@ -1,5 +1,7 @@
 #include "compiler.h"
 
+SymbolTable symbol_table;
+
 int main(void)
 {
     FILE *input_file = fopen("example.retron", "r");
@@ -24,7 +26,7 @@ int main(void)
 
     printf("%d\n", token_count);
     print_tokens(tokens, token_count);
-    
+
     error_count = check_undefined(errors, error_count, tokens, token_count);
     error_count = check_error_token(errors, error_count, tokens, token_count);
     error_count = check_bracket_imbalance(errors, error_count, tokens, token_count);
@@ -36,6 +38,9 @@ int main(void)
     error_count = check_loop(errors, error_count, tokens, token_count);
     error_count = check_condition(errors, error_count, tokens, token_count);
     error_count = check_io(errors, error_count, tokens, token_count);
+
+    error_count = filling_symbol_table(errors, error_count, tokens, token_count);
+
     if (error_count > 0)
     {
         for (size_t i = 0; i < error_count; i++)
@@ -50,6 +55,8 @@ int main(void)
 
     fclose(input_file);
     free(tokens);
+
+    symbol_table_free(&symbol_table);
 
     return 0;
 }

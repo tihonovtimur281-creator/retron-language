@@ -48,4 +48,3 @@ int arr2[][][];
 
 string str = "flll\"124";
 char ch = '\n';
-float x = 23.634;

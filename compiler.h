@@ -69,6 +69,9 @@ typedef struct
 
     char custom_type_name[MAX_TOKEN_VALUE_LEN];
 
+    int line;
+    int column;
+
     bool is_array;
     int array_dimension;
 } VariableInfo;
@@ -116,6 +119,8 @@ typedef struct
     struct Scope *current_scope;
 } SymbolTable;
 
+extern SymbolTable symbol_table;
+
 void symbol_table_init(SymbolTable *symbol_table);
 void symbol_table_enter_scope(SymbolTable *table);
 void symbol_table_exit_scope(SymbolTable *table);
@@ -126,6 +131,7 @@ void symbol_table_free(SymbolTable *table);
 
 // Прототипы функций
 int lexer(FILE *file, Token tokens[]);
+
 int check_undefined(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_error_token(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_bracket_imbalance(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
@@ -137,10 +143,13 @@ int check_expression(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_co
 int check_loop(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_condition(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_io(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
+// int check_visibility_and_declaration(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 
 int where_round_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 int where_figure_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 
 void print_tokens(Token tokens[], int token_count);
+
+int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 
 #endif // COMPILER_H
