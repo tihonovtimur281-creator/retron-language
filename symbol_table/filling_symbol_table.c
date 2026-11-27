@@ -7,6 +7,10 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
     for (int i = 0; i < token_count; i++)
     {
         Token current_token = tokens[i];
+        // классы
+        // функции
+        // массивы
+        // массив объектов
         // переменные
         if (current_token.type == TOKEN_TYPE)
         {
@@ -59,11 +63,40 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             {
                 snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of a variable [line: %d, column: %d]", current_token.line, current_token.column);
                 error_count++;
+                continue;
             }
         }
         // объекты
-        // функции
-        // классы
+        if (current_token.type == TOKEN_IDENTIFIER && tokens[i + 1].type == TOKEN_IDENTIFIER)
+        {
+            Symbol *type = symbol_table_lookup(&symbol_table, current_token.value);
+            if (type == NULL || type->kind != KIND_CLASS)
+            {
+                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SemanticError: use of an undeclared type [line: %d, column: %d]", current_token.line, current_token.column);
+                error_count++;
+                continue;
+            }
+
+            i++;
+            current_token = tokens[i];
+
+            Symbol sym = {
+                .kind = KIND_VARIABLE,
+                .details.var.is_array = false,
+                .details.var.line = current_token.line,
+                .details.var.column = current_token.column,
+                .details.var.type = TYPE_CUSTOM};
+            snprintf(sym.name, MAX_TOKEN_VALUE_LEN, current_token.value);
+            snprintf(sym.details.var.custom_type_name, MAX_TOKEN_VALUE_LEN, tokens[i - 1].value);
+
+            bool boolean = symbol_table_add(&symbol_table, sym);
+            if (!boolean)
+            {
+                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of a variable [line: %d, column: %d]", current_token.line, current_token.column);
+                error_count++;
+                continue;
+            }
+        }
     }
     return error_count;
 }

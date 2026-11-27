@@ -25,7 +25,7 @@ int main(void)
     int token_count = lexer(input_file, tokens);
 
     printf("%d\n", token_count);
-    print_tokens(tokens, token_count);
+    // print_tokens(tokens, token_count);
 
     error_count = check_undefined(errors, error_count, tokens, token_count);
     error_count = check_error_token(errors, error_count, tokens, token_count);
