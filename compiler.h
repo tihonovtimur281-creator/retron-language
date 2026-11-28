@@ -13,7 +13,7 @@
 #define MAX_ERRORS 1024
 #define MAX_ERRORS_VALUE_LEN 512
 #define MAX_FUNCTION_PARAM 128
-#define MAX_SCOPE_SYMBOL 2048
+#define MAX_SCOPE_SYMBOL 8192
 
 typedef enum
 {

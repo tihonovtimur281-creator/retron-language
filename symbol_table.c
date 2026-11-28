@@ -55,14 +55,20 @@ bool symbol_table_add(SymbolTable *table, Symbol sym)
 }
 Symbol *symbol_table_lookup(SymbolTable *table, const char *name)
 {
-    Scope *current_scope = table->current_scope;
+    if (!table || !name)
+        return NULL;
 
-    for (int i = 0; i < current_scope->symbol_count; i++)
+    Scope *scope = table->current_scope;
+    while (scope != NULL)
     {
-        if (strcmp(current_scope->symbols[i].name, name) == 0)
+        for (int i = 0; i < scope->symbol_count; i++)
         {
-            return &current_scope->symbols[i];
+            if (strcmp(scope->symbols[i].name, name) == 0)
+            {
+                return &scope->symbols[i];
+            }
         }
+        scope = scope->parent;
     }
     return NULL;
 }
