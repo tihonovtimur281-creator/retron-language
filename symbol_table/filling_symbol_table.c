@@ -8,6 +8,45 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
     {
         Token current_token = tokens[i];
         // классы
+        if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "class") == 0)
+        {
+            i++;
+            current_token = tokens[i];
+
+            Symbol sym = {
+                .kind = KIND_CLASS,
+            };
+            snprintf(sym.name, MAX_TOKEN_VALUE_LEN, current_token.value);
+
+            Scope scope = {
+                .symbol_count = 0,
+                .parent = symbol_table.current_scope,
+            };
+
+            int end_class_index = where_figure_bracket_end(tokens, token_count, i);
+            i++;
+            current_token = tokens[i];
+            while(i<end_class_index)
+            {
+                // методы
+                // поля
+                // массивы
+                i++;
+                current_token = tokens[i];
+            }
+            i=end_class_index;
+            current_token = tokens[i];
+
+            sym.details.cls.class_scope = &scope;
+
+            bool boolean = symbol_table_add(&symbol_table, sym);
+            if (!boolean)
+            {
+                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of a class [line: %d, column: %d]", current_token.line, current_token.column);
+                error_count++;
+            }
+            continue;
+        }
         // функции
         // массивы
         if (current_token.type == TOKEN_TYPE && tokens[i + 1].type == TOKEN_IDENTIFIER && tokens[i + 2].type == TOKEN_BRACKET && strcmp(tokens[i + 2].value, "[") == 0)

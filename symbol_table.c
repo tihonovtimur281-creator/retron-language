@@ -100,3 +100,27 @@ void symbol_table_free(SymbolTable *table)
         table->current_scope = parent;
     }
 }
+bool scope_add_symbol(Scope *scope, Symbol sym)
+{
+    if (!scope)
+    {
+        return false;
+    }
+
+    if (scope->symbol_count >= MAX_SCOPE_SYMBOL)
+    {
+        return false;
+    }
+
+    for (int i = 0; i < scope->symbol_count; i++)
+    {
+        if (strcmp(scope->symbols[i].name, sym.name) == 0)
+        {
+            return false;
+        }
+    }
+
+    scope->symbols[scope->symbol_count] = sym;
+    scope->symbol_count++;
+    return true;
+}

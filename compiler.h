@@ -128,6 +128,7 @@ bool symbol_table_add(SymbolTable *table, Symbol sym);
 Symbol *symbol_table_lookup(SymbolTable *table, const char *name);
 Symbol *symbol_table_lookup_in_class(Symbol *class_sym, const char *field_name);
 void symbol_table_free(SymbolTable *table);
+bool scope_add_symbol(Scope *scope, Symbol sym);
 
 // Прототипы функций
 int lexer(FILE *file, Token tokens[]);
