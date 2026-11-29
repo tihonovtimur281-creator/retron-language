@@ -18,15 +18,21 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             };
             snprintf(sym.name, MAX_TOKEN_VALUE_LEN, current_token.value);
 
-            Scope scope = {
-                .symbol_count = 0,
-                .parent = symbol_table.current_scope,
-            };
-
+            Scope *scope = (Scope *)malloc(sizeof(Scope));
+            if (!scope)
+            {
+                printf("Memory allocation error (class_scope)\n");
+                exit(1);
+            }
+            scope->symbol_count = 0;
+            scope->parent = symbol_table.current_scope;
+            
+            i++;
+            current_token = tokens[i]; 
             int end_class_index = where_figure_bracket_end(tokens, token_count, i);
             i++;
             current_token = tokens[i];
-            while(i<end_class_index)
+            while (i < end_class_index)
             {
                 // методы
                 // поля
@@ -34,10 +40,10 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
                 i++;
                 current_token = tokens[i];
             }
-            i=end_class_index;
+            i = end_class_index;
             current_token = tokens[i];
 
-            sym.details.cls.class_scope = &scope;
+            sym.details.cls.class_scope = scope;
 
             bool boolean = symbol_table_add(&symbol_table, sym);
             if (!boolean)
@@ -48,6 +54,139 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             continue;
         }
         // функции
+        if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "fun") == 0)
+        {
+            i += 2;
+            current_token = tokens[i];
+
+            DataType type;
+            if (strcmp(current_token.value, "char") == 0)
+            {
+                type = TYPE_CHAR;
+            }
+            else if (strcmp(current_token.value, "bool") == 0)
+            {
+                type = TYPE_BOOL;
+            }
+            else if (strcmp(current_token.value, "short") == 0)
+            {
+                type = TYPE_SHORT;
+            }
+            else if (strcmp(current_token.value, "int") == 0)
+            {
+                type = TYPE_INT;
+            }
+            else if (strcmp(current_token.value, "long") == 0)
+            {
+                type = TYPE_LONG;
+            }
+            else if (strcmp(current_token.value, "float") == 0)
+            {
+                type = TYPE_FLOAT;
+            }
+            else if (strcmp(current_token.value, "double") == 0)
+            {
+                type = TYPE_DOUBLE;
+            }
+            else if (strcmp(current_token.value, "string") == 0)
+            {
+                type = TYPE_STRING;
+            }
+            else if (strcmp(current_token.value, "void") == 0)
+            {
+                type = TYPE_VOID;
+            }
+            else
+            {
+                type = TYPE_CUSTOM;
+            }
+
+            Symbol sym = {
+                .kind = KIND_FUNCTION,
+                .details.fnc.return_type = type,
+            };
+
+            if (type == TYPE_CUSTOM)
+            {
+                snprintf(sym.details.fnc.return_custom_name, MAX_TOKEN_VALUE_LEN, current_token.value);
+            }
+
+            i++;
+            current_token = tokens[i];
+
+            snprintf(sym.name, MAX_TOKEN_VALUE_LEN, current_token.value);
+
+            i++;
+            current_token = tokens[i];
+
+            int end_bracket_index = where_round_bracket_end(tokens, token_count, i);
+            int param_count = 0;
+            i++;
+            current_token = tokens[i];
+            while (i != end_bracket_index)
+            {
+                if (strcmp(current_token.value, ",") == 0)
+                {
+                    i++;
+                    current_token = tokens[i];
+                    continue;
+                }
+                DataType type;
+                if (strcmp(current_token.value, "char") == 0)
+                {
+                    type = TYPE_CHAR;
+                }
+                else if (strcmp(current_token.value, "bool") == 0)
+                {
+                    type = TYPE_BOOL;
+                }
+                else if (strcmp(current_token.value, "short") == 0)
+                {
+                    type = TYPE_SHORT;
+                }
+                else if (strcmp(current_token.value, "int") == 0)
+                {
+                    type = TYPE_INT;
+                }
+                else if (strcmp(current_token.value, "long") == 0)
+                {
+                    type = TYPE_LONG;
+                }
+                else if (strcmp(current_token.value, "float") == 0)
+                {
+                    type = TYPE_FLOAT;
+                }
+                else if (strcmp(current_token.value, "double") == 0)
+                {
+                    type = TYPE_DOUBLE;
+                }
+                else if (strcmp(current_token.value, "string") == 0)
+                {
+                    type = TYPE_STRING;
+                }
+                else
+                {
+                    type = TYPE_CUSTOM;
+                }
+                sym.details.fnc.param_types[param_count] = type;
+                param_count++;
+                i += 2;
+                current_token = tokens[i];
+            }
+
+            sym.details.fnc.param_count = param_count;
+
+            i = end_bracket_index;
+            current_token = tokens[i];
+
+            bool boolean = symbol_table_add(&symbol_table, sym);
+            if (!boolean)
+            {
+                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of a function [line: %d, column: %d]", current_token.line, current_token.column);
+                error_count++;
+            }
+            continue;
+        }
         // массивы
         if (current_token.type == TOKEN_TYPE && tokens[i + 1].type == TOKEN_IDENTIFIER && tokens[i + 2].type == TOKEN_BRACKET && strcmp(tokens[i + 2].value, "[") == 0)
         {
@@ -101,9 +240,9 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             current_token = tokens[i];
 
             int array_dimension = 0;
-            while (tokens[i + 1].type == TOKEN_BRACKET && (strcmp(tokens[i + 1].value, "[") == 0 || strcmp(tokens[i + 1].value, "]") == 0))
+            while (i + 1 < token_count && tokens[i + 1].type == TOKEN_BRACKET && (strcmp(tokens[i + 1].value, "[") == 0 || strcmp(tokens[i + 1].value, "]") == 0))
             {
-                if (current_token.type == TOKEN_BRACKET || strcmp(current_token.value, "]") == 0)
+                if (strcmp(tokens[i + 1].value, "[") == 0)
                 {
                     array_dimension++;
                 }
@@ -148,13 +287,12 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             current_token = tokens[i];
 
             int array_dimension = 0;
-            while (tokens[i + 1].type == TOKEN_BRACKET && (strcmp(tokens[i + 1].value, "[") == 0 || strcmp(tokens[i + 1].value, "]") == 0))
+            while (i + 1 < token_count && tokens[i + 1].type == TOKEN_BRACKET && (strcmp(tokens[i + 1].value, "[") == 0 || strcmp(tokens[i + 1].value, "]") == 0))
             {
-                if (current_token.type == TOKEN_BRACKET || strcmp(current_token.value, "]") == 0)
+                if (strcmp(tokens[i + 1].value, "[") == 0)
                 {
                     array_dimension++;
                 }
-
                 i++;
                 current_token = tokens[i];
             }
@@ -165,8 +303,8 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             {
                 snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of a variable [line: %d, column: %d]", current_token.line, current_token.column);
                 error_count++;
-                continue;
             }
+            continue;
         }
         // переменные
         if (current_token.type == TOKEN_TYPE)
@@ -220,8 +358,8 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             {
                 snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of a variable [line: %d, column: %d]", current_token.line, current_token.column);
                 error_count++;
-                continue;
             }
+            continue;
         }
         // объекты
         if (current_token.type == TOKEN_IDENTIFIER && tokens[i + 1].type == TOKEN_IDENTIFIER)
@@ -251,8 +389,8 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             {
                 snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of a variable [line: %d, column: %d]", current_token.line, current_token.column);
                 error_count++;
-                continue;
             }
+            continue;
         }
         // новая область видимости
         // выход из области видимости
