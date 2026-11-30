@@ -26,19 +26,166 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             }
             scope->symbol_count = 0;
             scope->parent = symbol_table.current_scope;
-            
+
             i++;
-            current_token = tokens[i]; 
+            current_token = tokens[i];
             int end_class_index = where_figure_bracket_end(tokens, token_count, i);
             i++;
             current_token = tokens[i];
             while (i < end_class_index)
             {
                 // методы
-                // поля
+                if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "fun") == 0)
+                {
+                    i += 2;
+                    current_token = tokens[i];
+
+                    DataType type;
+                    if (strcmp(current_token.value, "char") == 0)
+                    {
+                        type = TYPE_CHAR;
+                    }
+                    else if (strcmp(current_token.value, "bool") == 0)
+                    {
+                        type = TYPE_BOOL;
+                    }
+                    else if (strcmp(current_token.value, "short") == 0)
+                    {
+                        type = TYPE_SHORT;
+                    }
+                    else if (strcmp(current_token.value, "int") == 0)
+                    {
+                        type = TYPE_INT;
+                    }
+                    else if (strcmp(current_token.value, "long") == 0)
+                    {
+                        type = TYPE_LONG;
+                    }
+                    else if (strcmp(current_token.value, "float") == 0)
+                    {
+                        type = TYPE_FLOAT;
+                    }
+                    else if (strcmp(current_token.value, "double") == 0)
+                    {
+                        type = TYPE_DOUBLE;
+                    }
+                    else if (strcmp(current_token.value, "string") == 0)
+                    {
+                        type = TYPE_STRING;
+                    }
+                    else if (strcmp(current_token.value, "void") == 0)
+                    {
+                        type = TYPE_VOID;
+                    }
+                    else
+                    {
+                        type = TYPE_CUSTOM;
+                    }
+
+                    Symbol sym = {
+                        .kind = KIND_FUNCTION,
+                        .details.fnc.return_type = type,
+                    };
+                    if (type == TYPE_CUSTOM)
+                    {
+                        snprintf(sym.details.fnc.return_custom_name, MAX_TOKEN_VALUE_LEN, current_token.value);
+                    }
+
+                    i++;
+                    current_token = tokens[i];
+                    snprintf(sym.name, MAX_TOKEN_VALUE_LEN, current_token.value);
+
+                    i++;
+                    current_token = tokens[i];
+
+                    int end_bracket_index = where_round_bracket_end(tokens, token_count, i);
+                    int param_count = 0;
+                    i++;
+                    current_token = tokens[i];
+                    while (i != end_bracket_index)
+                    {
+                        if (strcmp(current_token.value, ",") == 0)
+                        {
+                            i++;
+                            current_token = tokens[i];
+                            continue;
+                        }
+                        DataType type;
+                        if (strcmp(current_token.value, "char") == 0)
+                        {
+                            type = TYPE_CHAR;
+                        }
+                        else if (strcmp(current_token.value, "bool") == 0)
+                        {
+                            type = TYPE_BOOL;
+                        }
+                        else if (strcmp(current_token.value, "short") == 0)
+                        {
+                            type = TYPE_SHORT;
+                        }
+                        else if (strcmp(current_token.value, "int") == 0)
+                        {
+                            type = TYPE_INT;
+                        }
+                        else if (strcmp(current_token.value, "long") == 0)
+                        {
+                            type = TYPE_LONG;
+                        }
+                        else if (strcmp(current_token.value, "float") == 0)
+                        {
+                            type = TYPE_FLOAT;
+                        }
+                        else if (strcmp(current_token.value, "double") == 0)
+                        {
+                            type = TYPE_DOUBLE;
+                        }
+                        else if (strcmp(current_token.value, "string") == 0)
+                        {
+                            type = TYPE_STRING;
+                        }
+                        else
+                        {
+                            type = TYPE_CUSTOM;
+                        }
+                        sym.details.fnc.param_types[param_count] = type;
+                        param_count++;
+                        i += 2;
+                        current_token = tokens[i];
+                    }
+
+                    sym.details.fnc.param_count = param_count;
+
+                    i = end_bracket_index;
+                    current_token = tokens[i];
+
+                    bool boolean = scope_add_symbol(scope, sym);
+                    if (!boolean)
+                    {
+                        snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of a method class [line: %d, column: %d]", current_token.line, current_token.column);
+                        error_count++;
+                    }
+
+                    i++;
+                    current_token = tokens[i];
+                    continue;
+                }
                 // массивы
-                i++;
-                current_token = tokens[i];
+                if (current_token.type == TOKEN_TYPE && tokens[i + 1].type == TOKEN_IDENTIFIER && tokens[i + 2].type == TOKEN_BRACKET && strcmp(tokens[i + 2].value, "[") == 0)
+                {
+                    
+
+
+                    i++;
+                    current_token = tokens[i];
+                    continue;
+                }
+                // поля
+                if (current_token.type == TOKEN_TYPE)
+                {
+                    i++;
+                    current_token = tokens[i];
+                    continue;
+                }
             }
             i = end_class_index;
             current_token = tokens[i];
