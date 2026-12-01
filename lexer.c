@@ -215,7 +215,7 @@ int lexer(FILE *file, Token tokens[])
 
             char *word = tokens[token_count].value;
             // keyword
-            if (strcmp(word, "if") == 0 || strcmp(word, "elseif") == 0 || strcmp(word, "else") == 0 || strcmp(word, "echo") == 0 || strcmp(word, "input") == 0 || strcmp(word, "for") == 0 || strcmp(word, "while") == 0 || strcmp(word, "class") == 0 || strcmp(word, "new") == 0 || strcmp(word, "return") == 0 || strcmp(word, "continue") == 0 || strcmp(word, "break") == 0 || strcmp(word, "fun") == 0)
+            if (strcmp(word, "if") == 0 || strcmp(word, "elseif") == 0 || strcmp(word, "else") == 0 || strcmp(word, "echo") == 0 || strcmp(word, "input") == 0 || strcmp(word, "for") == 0 || strcmp(word, "while") == 0 || strcmp(word, "class") == 0 || strcmp(word, "new") == 0 || strcmp(word, "return") == 0 || strcmp(word, "continue") == 0 || strcmp(word, "break") == 0 || strcmp(word, "fun") == 0 | strcmp(word, "this") == 0)
             {
                 tokens[token_count].type = TOKEN_KEYWORD;
             }

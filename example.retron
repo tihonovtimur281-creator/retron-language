@@ -4,7 +4,7 @@ class Person {
 
     fun -> void get_value()
     {
-        echo age, name;
+        echo this.age, this.name;
     }
 }
 

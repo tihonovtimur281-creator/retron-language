@@ -52,6 +52,11 @@ int check_io(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Tok
                             i++;
                             expect_param = false;
                         }
+                        else if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "this") == 0 && tokens[i + 1].type == TOKEN_SYMBOLS && strcmp(tokens[i + 1].value, ".") == 0 && tokens[i + 2].type == TOKEN_IDENTIFIER)
+                        {
+                            i += 3;
+                            expect_param = false;
+                        }
                         else
                         {
                             snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SyntaxError: parameter expected [line: %d, column: %d]", current_token.line, current_token.column);
