@@ -657,7 +657,86 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             continue;
         }
         // новая область видимости
-        // выход из области видимости
+        if (current_token.type == TOKEN_KEYWORD)
+        {
+            if (strcmp(current_token.value, "for") == 0)
+            {
+                symbol_table_enter_scope(&symbol_table);
+
+                i++;
+                current_token = tokens[i];
+                continue;
+            }
+            else if (strcmp(current_token.value, "while") == 0)
+            {
+                i++;
+                current_token = tokens[i];
+                int end_index = where_round_bracket_end(tokens, token_count, i);
+                i = end_index;
+                current_token = tokens[i];
+
+                symbol_table_enter_scope(&symbol_table);
+
+                i++;
+                current_token = tokens[i];
+                continue;
+            }
+            else if (strcmp(current_token.value, "if") == 0)
+            {
+                i++;
+                current_token = tokens[i];
+                int end_index = where_round_bracket_end(tokens, token_count, i);
+                i = end_index;
+                current_token = tokens[i];
+
+                symbol_table_enter_scope(&symbol_table);
+
+                i++;
+                current_token = tokens[i];
+                continue;
+            }
+            else if (strcmp(current_token.value, "elseif") == 0)
+            {
+                i++;
+                current_token = tokens[i];
+                int end_index = where_round_bracket_end(tokens, token_count, i);
+                i = end_index;
+                current_token = tokens[i];
+
+                symbol_table_enter_scope(&symbol_table);
+
+                i++;
+                current_token = tokens[i];
+                continue;
+            }
+            else if (strcmp(current_token.value, "else") == 0)
+            {
+                symbol_table_enter_scope(&symbol_table);
+
+                i++;
+                current_token = tokens[i];
+                continue;
+            }
+            else if (strcmp(current_token.value, "fun") == 0)
+            {
+                i++;
+                current_token = tokens[i];
+                symbol_table_enter_scope(&symbol_table);
+
+                i++;
+                current_token = tokens[i];
+                continue;
+            }
+        }
+        // возвращение к предыдущей области видимости
+        if(current_token.type == TOKEN_BRACKET && strcmp(current_token.value, "}") == 0)
+        {
+            symbol_table_exit_scope(&symbol_table);
+
+            i++;
+            current_token = tokens[i];
+            continue;
+        }
     }
     return error_count;
 }
