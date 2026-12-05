@@ -2,42 +2,38 @@
 
 void symbol_table_init(SymbolTable *table)
 {
-    Scope *global_scope = (Scope *)malloc(sizeof(Scope));
+    Scope *global_scope = (Scope *)calloc(1, sizeof(Scope));
     if (!global_scope)
     {
         printf("Memory allocation error (global_scope)\n");
         exit(1);
     }
-    global_scope->parent = NULL;
-    global_scope->symbol_count = 0;
-
     table->global_scope = global_scope;
     table->current_scope = global_scope;
 }
 void symbol_table_enter_scope(SymbolTable *table)
 {
-    Scope *new_scope = (Scope *)malloc(sizeof(Scope));
+    Scope *new_scope = (Scope *)calloc(1, sizeof(Scope));
     if (!new_scope)
     {
         printf("Memory allocation error (new_scope)\n");
         exit(1);
     }
-    new_scope->symbol_count = 0;
     new_scope->parent = table->current_scope;
+
+    if (table->current_scope != NULL && table->current_scope->child_count < 1024)
+    {
+        table->current_scope->children[table->current_scope->child_count++] = new_scope;
+    }
 
     table->current_scope = new_scope;
 }
 void symbol_table_exit_scope(SymbolTable *table)
 {
-    if (table->current_scope->parent == NULL)
+    if (table->current_scope && table->current_scope->parent != NULL)
     {
-        return;
+        table->current_scope = table->current_scope->parent;
     }
-    Scope *old_scope = table->current_scope;
-
-    table->current_scope = old_scope->parent;
-
-    free(old_scope);
 }
 bool symbol_table_add(SymbolTable *table, Symbol sym)
 {
@@ -89,16 +85,23 @@ Symbol *symbol_table_lookup_in_class(Symbol *class_sym, const char *field_name)
     }
     return NULL;
 }
+static void scope_free_recursive(Scope *scope)
+{
+    if (!scope)
+        return;
+    for (int i = 0; i < scope->child_count; i++)
+    {
+        scope_free_recursive(scope->children[i]);
+    }
+    free(scope);
+}
 void symbol_table_free(SymbolTable *table)
 {
-    while (table->current_scope != NULL)
-    {
-        Scope *parent = table->current_scope->parent;
-
-        free(table->current_scope);
-
-        table->current_scope = parent;
-    }
+    if (!table)
+        return;
+    scope_free_recursive(table->global_scope);
+    table->global_scope = NULL;
+    table->current_scope = NULL;
 }
 bool scope_add_symbol(Scope *scope, Symbol sym)
 {
@@ -123,4 +126,25 @@ bool scope_add_symbol(Scope *scope, Symbol sym)
     scope->symbols[scope->symbol_count] = sym;
     scope->symbol_count++;
     return true;
+}
+
+void symbol_table_reset_traversal(Scope *scope)
+{
+    if (!scope)
+        return;
+    scope->next_child_idx = 0;
+    for (int i = 0; i < scope->child_count; i++)
+    {
+        symbol_table_reset_traversal(scope->children[i]);
+    }
+}
+
+// Войти в следующую уже существующую дочернюю область
+void symbol_table_step_into_next_child(SymbolTable *table)
+{
+    Scope *cur = table->current_scope;
+    if (cur && cur->next_child_idx < cur->child_count)
+    {
+        table->current_scope = cur->children[cur->next_child_idx++];
+    }
 }

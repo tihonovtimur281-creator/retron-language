@@ -111,6 +111,9 @@ typedef struct Scope
     int symbol_count;
 
     struct Scope *parent;
+    struct Scope *children[1024]; // дочерние области (if, for, fun, class)
+    int child_count;
+    int next_child_idx; // счетчик для повторного обхода в других файлах
 } Scope;
 
 typedef struct
@@ -129,6 +132,8 @@ Symbol *symbol_table_lookup(SymbolTable *table, const char *name);
 Symbol *symbol_table_lookup_in_class(Symbol *class_sym, const char *field_name);
 void symbol_table_free(SymbolTable *table);
 bool scope_add_symbol(Scope *scope, Symbol sym);
+void symbol_table_reset_traversal(Scope *scope);
+void symbol_table_step_into_next_child(SymbolTable *table);
 
 // Прототипы функций
 int lexer(FILE *file, Token tokens[]);
@@ -144,13 +149,36 @@ int check_expression(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_co
 int check_loop(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_condition(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_io(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
-// int check_visibility_and_declaration(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
+
+int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
+int check_undeclared_variables(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 
 int where_round_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 int where_figure_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 
 void print_tokens(Token tokens[], int token_count);
 
-int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
+static inline DataType get_data_type(const char *val)
+{
+    if (strcmp(val, "char") == 0)
+        return TYPE_CHAR;
+    if (strcmp(val, "bool") == 0)
+        return TYPE_BOOL;
+    if (strcmp(val, "short") == 0)
+        return TYPE_SHORT;
+    if (strcmp(val, "int") == 0)
+        return TYPE_INT;
+    if (strcmp(val, "long") == 0)
+        return TYPE_LONG;
+    if (strcmp(val, "float") == 0)
+        return TYPE_FLOAT;
+    if (strcmp(val, "double") == 0)
+        return TYPE_DOUBLE;
+    if (strcmp(val, "string") == 0)
+        return TYPE_STRING;
+    if (strcmp(val, "void") == 0)
+        return TYPE_VOID;
+    return TYPE_CUSTOM;
+}
 
 #endif // COMPILER_H
