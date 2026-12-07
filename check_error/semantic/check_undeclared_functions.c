@@ -77,45 +77,93 @@ int check_undeclared_functions(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], in
         // проверка
         if (current_token.type == TOKEN_IDENTIFIER && tokens[i + 1].type == TOKEN_BRACKET && strcmp(tokens[i + 1].value, "(") == 0)
         {
-            // конструктор
-            if (tokens[i - 1].type == TOKEN_KEYWORD && strcmp(tokens[i - 1].value, "new") == 0)
+            if (current_token.type == TOKEN_IDENTIFIER && tokens[i + 1].type == TOKEN_BRACKET && strcmp(tokens[i + 1].value, "(") == 0)
             {
-                Symbol *sym = symbol_table_lookup(&symbol_table, tokens[i].value);
-                if (sym == NULL)
+                // конструктор
+                if (tokens[i - 1].type == TOKEN_KEYWORD && strcmp(tokens[i - 1].value, "new") == 0)
                 {
-                    snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared constructor/class [line: %d, column: %d]", current_token.line, current_token.column);
+                    Symbol *sym = symbol_table_lookup(&symbol_table, tokens[i].value);
+                    if (sym == NULL || sym->kind != KIND_CLASS)
+                    {
+                        snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared constructor/class [line: %d, column: %d]", current_token.line, current_token.column);
+                        continue;
+                    }
                 }
-                else if (sym->kind != KIND_CLASS)
+                // метод
+                else if (tokens[i - 1].type == TOKEN_SYMBOLS && strcmp(tokens[i - 1].value, ".") == 0)
                 {
-                    snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared constructor/class [line: %d, column: %d]", current_token.line, current_token.column);
+                    Symbol *sym_method = NULL;
+
+                    if (tokens[i - 2].type == TOKEN_KEYWORD && strcmp(tokens[i - 2].value, "this") == 0)
+                    {
+                        Scope *cls_scope = NULL;
+                        Scope *curr = symbol_table.current_scope;
+                        while (curr != NULL && curr->parent != NULL)
+                        {
+                            if (curr->parent == symbol_table.global_scope)
+                            {
+                                for (int k = 0; k < symbol_table.global_scope->symbol_count; k++)
+                                {
+                                    Symbol *s = &symbol_table.global_scope->symbols[k];
+                                    if (s->kind == KIND_CLASS && s->details.cls.class_scope == curr)
+                                    {
+                                        cls_scope = curr;
+                                        break;
+                                    }
+                                }
+                                break;
+                            }
+                            curr = curr->parent;
+                        }
+
+                        if (cls_scope == NULL)
+                        {
+                            snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: 'this' used outside of class [line: %d, column: %d]", tokens[i - 2].line, tokens[i - 2].column);
+                            continue;
+                        }
+
+                        for (int k = 0; k < cls_scope->symbol_count; k++)
+                        {
+                            if (strcmp(cls_scope->symbols[k].name, tokens[i].value) == 0)
+                            {
+                                sym_method = &cls_scope->symbols[k];
+                                break;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        Symbol *sym = symbol_table_lookup(&symbol_table, tokens[i - 2].value);
+                        if (sym == NULL)
+                        {
+                            snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared object '%s' [line: %d, column: %d]", tokens[i - 2].value, current_token.line, current_token.column);
+                            continue;
+                        }
+                        if (sym->kind != KIND_VARIABLE || sym->details.var.type != TYPE_CUSTOM)
+                        {
+                            snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: '%s' is not an object [line: %d, column: %d]", tokens[i - 2].value, current_token.line, current_token.column);
+                            continue;
+                        }
+
+                        Symbol *sym_class = symbol_table_lookup(&symbol_table, sym->details.var.custom_type_name);
+                        sym_method = symbol_table_lookup_in_class(sym_class, tokens[i].value);
+                    }
+
+                    if (sym_method == NULL || sym_method->kind != KIND_FUNCTION)
+                    {
+                        snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared method [line: %d, column: %d]", current_token.line, current_token.column);
+                        continue;
+                    }
                 }
-            }
-            // метод
-            else if (tokens[i - 1].type == TOKEN_SYMBOLS && strcmp(tokens[i - 1].value, ".") == 0)
-            {
-                Symbol *sym = symbol_table_lookup(&symbol_table, tokens[i - 2].value);
-                Symbol *sym_class = symbol_table_lookup(&symbol_table, sym->details.var.custom_type_name);
-                Symbol *sym_method = symbol_table_lookup_in_class(sym_class, tokens[i].value);
-                if (sym_method == NULL)
+                // просто функция
+                else
                 {
-                    snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared method [line: %d, column: %d]", current_token.line, current_token.column);
-                }
-                else if (sym_method->kind != KIND_FUNCTION)
-                {
-                    snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared method [line: %d, column: %d]", current_token.line, current_token.column);
-                }
-            }
-            // просто функция
-            else
-            {
-                Symbol *sym = symbol_table_lookup(&symbol_table, current_token.value);
-                if (sym == NULL)
-                {
-                    snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared function [line: %d, column: %d]", current_token.line, current_token.column);
-                }
-                else if (sym->kind != KIND_FUNCTION)
-                {
-                    snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared function [line: %d, column: %d]", current_token.line, current_token.column);
+                    Symbol *sym = symbol_table_lookup(&symbol_table, current_token.value);
+                    if (sym == NULL || sym->kind != KIND_FUNCTION)
+                    {
+                        snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: use of undeclared function [line: %d, column: %d]", current_token.line, current_token.column);
+                        continue;
+                    }
                 }
             }
         }

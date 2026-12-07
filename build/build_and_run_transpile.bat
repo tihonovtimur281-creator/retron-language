@@ -1,5 +1,7 @@
 @echo off
 
+echo Compiling start.
+
 call "%~dp0build_transpile.bat"
 
 if %errorlevel% neq 0 (
@@ -7,5 +9,7 @@ if %errorlevel% neq 0 (
     pause
     exit /b %errorlevel%
 )
+
+echo Compiling end.
 
 output\main.exe
