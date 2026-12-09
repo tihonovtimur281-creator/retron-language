@@ -43,6 +43,7 @@ int main(void)
     error_count = check_undeclared_variables(errors, error_count, tokens, token_count);
     error_count = check_undeclared_functions(errors, error_count, tokens, token_count);
     error_count = check_undeclared_field(errors, error_count, tokens, token_count);
+    error_count = check_type_mismatch_during_assignment(errors, error_count, tokens, token_count);
 
     if (error_count > 0)
     {
