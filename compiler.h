@@ -10,7 +10,7 @@
 #define MAX_TOKENS 100000
 #define MAX_TOKEN_VALUE_LEN 512
 #define MAX_CLASSES 1024
-#define MAX_ERRORS 1024
+#define MAX_ERRORS 8192
 #define MAX_ERRORS_VALUE_LEN 512
 #define MAX_FUNCTION_PARAM 128
 #define MAX_SCOPE_SYMBOL 8192
@@ -155,6 +155,7 @@ int check_undeclared_variables(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], in
 int check_undeclared_functions(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_undeclared_field(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_type_mismatch_during_assignment(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
+int check_character_literal_overflow(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 
 int where_round_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 int where_figure_bracket_end(Token tokens[], int token_count, int index_start_bracket);
