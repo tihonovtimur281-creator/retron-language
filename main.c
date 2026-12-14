@@ -47,12 +47,16 @@ int main(void)
     error_count = check_character_literal_overflow(errors, error_count, tokens, token_count);
     error_count = check_return_type(errors, error_count, tokens, token_count);
     error_count = check_function_call_arguments(errors, error_count, tokens, token_count);
+    error_count = check_code_after_return(errors, error_count, tokens, token_count);
 
     if (error_count > 0)
     {
         for (size_t i = 0; i < error_count; i++)
         {
-            printf("%s\n", errors[i]);
+            if (errors[i][0] != '\0')
+            {
+                printf("%s\n", errors[i]);
+            }
         }
     }
     else
