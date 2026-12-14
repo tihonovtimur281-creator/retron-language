@@ -80,7 +80,16 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
                 }
 
                 DataType p_type = get_data_type(tokens[i].value);
-                fnc_sym.details.fnc.param_types[param_count++] = p_type;
+                int current_param_idx = param_count++;
+
+                fnc_sym.details.fnc.param_types[current_param_idx] = p_type;
+                fnc_sym.details.fnc.param_custom_names[current_param_idx][0] = '\0';
+                fnc_sym.details.fnc.param_array_dims[current_param_idx] = 0;
+
+                if (p_type == TYPE_CUSTOM)
+                {
+                    snprintf(fnc_sym.details.fnc.param_custom_names[current_param_idx], MAX_TOKEN_VALUE_LEN, "%s", tokens[i].value);
+                }
 
                 Symbol param_sym = {
                     .kind = KIND_VARIABLE,
@@ -105,6 +114,7 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
                 {
                     param_sym.details.var.is_array = true;
                     param_sym.details.var.array_dimension = param_dim;
+                    fnc_sym.details.fnc.param_array_dims[current_param_idx] = param_dim;
                 }
 
                 if (!symbol_table_add(&symbol_table, param_sym))

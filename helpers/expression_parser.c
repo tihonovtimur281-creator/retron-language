@@ -35,14 +35,42 @@ static void add_expr_error(ExprParser *p, Token t, const char *msg)
     }
 }
 
-// Прототипы
+static bool are_arg_types_compatible(FunctionInfo *fnc, int param_idx, ExprType actual)
+{
+    if (actual.is_error)
+        return true;
+
+    int expected_dim = fnc->param_array_dims[param_idx];
+    DataType expected_type = fnc->param_types[param_idx];
+
+    if (expected_dim != actual.array_dim)
+        return false;
+
+    if (expected_dim > 0 && actual.type == TYPE_VOID)
+        return true;
+
+    if (expected_type == actual.type)
+    {
+        if (expected_type == TYPE_CUSTOM)
+            return strcmp(fnc->param_custom_names[param_idx], actual.custom_name) == 0;
+        return true;
+    }
+
+    if (is_integer_type(expected_type) && is_floating_type(actual.type))
+        return false;
+
+    if (is_numeric_datatype(expected_type) && is_numeric_datatype(actual.type))
+        return true;
+
+    return false;
+}
+
 static ExprType parse_logical_or(ExprParser *p);
 
 static ExprType parse_primary(ExprParser *p)
 {
     Token t = advance(p);
 
-    // Литералы
     if (t.type == TOKEN_NUMBER)
     {
         return strchr(t.value, '.') ? make_simple_type(TYPE_DOUBLE) : make_simple_type(TYPE_INT);
@@ -59,7 +87,7 @@ static ExprType parse_primary(ExprParser *p)
     {
         if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, "]") == 0)
         {
-            advance(p); // пустой массив []
+            advance(p);
             ExprType res = {.type = TYPE_VOID, .array_dim = 1, .is_error = false};
             return res;
         }
@@ -70,7 +98,7 @@ static ExprType parse_primary(ExprParser *p)
 
         while (peek(p).type == TOKEN_SYMBOLS && strcmp(peek(p).value, ",") == 0)
         {
-            advance(p); // пропускаем ','
+            advance(p);
             ExprType next_elem = parse_logical_or(p);
             if (next_elem.is_error)
                 return make_error_type();
@@ -90,7 +118,6 @@ static ExprType parse_primary(ExprParser *p)
                 else if (first_elem.type == TYPE_CUSTOM && next_elem.type == TYPE_CUSTOM &&
                          strcmp(first_elem.custom_name, next_elem.custom_name) == 0)
                 {
-                    // Одинаковые пользовательские классы
                 }
                 else
                 {
@@ -115,7 +142,7 @@ static ExprType parse_primary(ExprParser *p)
     if (t.type == TOKEN_BRACKET && strcmp(t.value, "(") == 0)
     {
         ExprType inner = parse_logical_or(p);
-        Token close = advance(p); // ожидаем ')'
+        Token close = advance(p);
         if (close.type != TOKEN_BRACKET || strcmp(close.value, ")") != 0)
         {
             add_expr_error(p, t, "expected ')'");
@@ -160,15 +187,16 @@ static ExprType parse_primary(ExprParser *p)
         }
         if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, "(") == 0)
         {
-            advance(p); // '('
-            advance(p); // ')'
+            advance(p);
+            if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, ")") == 0)
+                advance(p);
         }
         ExprType res = {.type = TYPE_CUSTOM, .array_dim = 0, .is_error = false};
         snprintf(res.custom_name, MAX_TOKEN_VALUE_LEN, "%s", sym->name);
         return res;
     }
 
-    // Идентификатор (переменная или имя функции)
+    // Идентификатор
     if (t.type == TOKEN_IDENTIFIER)
     {
         Symbol *sym = symbol_table_lookup(&symbol_table, t.value);
@@ -222,14 +250,31 @@ static ExprType parse_postfix(ExprParser *p)
         int arg_idx = 0;
         while (peek(p).type != TOKEN_EOF && !(peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, ")") == 0))
         {
-            parse_logical_or(p);
+            int before_pos = p->pos;
+            Token arg_tok = peek(p);
+            ExprType arg_type = parse_logical_or(p);
+
+            if (func_sym && func_sym->kind == KIND_FUNCTION && arg_idx < func_sym->details.fnc.param_count)
+            {
+                if (!are_arg_types_compatible(&func_sym->details.fnc, arg_idx, arg_type))
+                {
+                    add_expr_error(p, arg_tok, "argument type mismatch in function call");
+                }
+            }
+
             arg_idx++;
             if (peek(p).type == TOKEN_SYMBOLS && strcmp(peek(p).value, ",") == 0)
             {
                 advance(p);
             }
+            if (p->pos == before_pos)
+            {
+                advance(p); // защита от зацикливания
+            }
         }
-        advance(p); // ')'
+        if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, ")") == 0)
+            advance(p); // ')'
+
         if (func_sym && arg_idx != func_sym->details.fnc.param_count)
         {
             add_expr_error(p, start_tok, "wrong number of arguments in function call");
@@ -247,7 +292,8 @@ static ExprType parse_postfix(ExprParser *p)
         {
             advance(p); // '['
             ExprType idx_type = parse_logical_or(p);
-            advance(p); // ']'
+            if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, "]") == 0)
+                advance(p); // ']'
 
             if (left.array_dim <= 0)
             {
@@ -286,14 +332,28 @@ static ExprType parse_postfix(ExprParser *p)
                 int arg_idx = 0;
                 while (peek(p).type != TOKEN_EOF && !(peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, ")") == 0))
                 {
-                    parse_logical_or(p);
+                    int before_pos = p->pos;
+                    Token arg_tok = peek(p);
+                    ExprType arg_type = parse_logical_or(p);
+                    if (member->kind == KIND_FUNCTION && arg_idx < member->details.fnc.param_count)
+                    {
+                        if (!are_arg_types_compatible(&member->details.fnc, arg_idx, arg_type))
+                        {
+                            add_expr_error(p, arg_tok, "argument type mismatch in method call");
+                        }
+                    }
                     arg_idx++;
                     if (peek(p).type == TOKEN_SYMBOLS && strcmp(peek(p).value, ",") == 0)
                     {
                         advance(p);
                     }
+                    if (p->pos == before_pos)
+                    {
+                        advance(p); // защита от зацикливания
+                    }
                 }
-                advance(p); // ')'
+                if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, ")") == 0)
+                    advance(p); // ')'
                 if (member->kind != KIND_FUNCTION || arg_idx != member->details.fnc.param_count)
                 {
                     add_expr_error(p, member_tok, "invalid method call or argument count");
@@ -327,7 +387,7 @@ static ExprType parse_postfix(ExprParser *p)
     }
     return left;
 }
-// 8. Унарные: !, -, +
+
 static ExprType parse_unary(ExprParser *p)
 {
     Token op = peek(p);
@@ -357,8 +417,7 @@ static ExprType parse_unary(ExprParser *p)
     }
     return parse_postfix(p);
 }
-// 7. Возведение в степень: **
-// 7. Возведение в степень: **
+
 static ExprType parse_power(ExprParser *p)
 {
     ExprType left = parse_unary(p);
@@ -378,7 +437,6 @@ static ExprType parse_power(ExprParser *p)
     return left;
 }
 
-// 6. Умножение и деление: *, /
 static ExprType parse_multiplicative(ExprParser *p)
 {
     ExprType left = parse_power(p);
@@ -403,7 +461,6 @@ static ExprType parse_multiplicative(ExprParser *p)
     return left;
 }
 
-// 5. Сложение и вычитание: +, -
 static ExprType parse_additive(ExprParser *p)
 {
     ExprType left = parse_multiplicative(p);
@@ -446,7 +503,7 @@ static ExprType parse_additive(ExprParser *p)
     }
     return left;
 }
-// 4. Сравнение: <, >, <=, >=
+
 static ExprType parse_relational(ExprParser *p)
 {
     ExprType left = parse_additive(p);
@@ -470,7 +527,7 @@ static ExprType parse_relational(ExprParser *p)
     }
     return left;
 }
-// 3. Равенство: ==, !=
+
 static ExprType parse_equality(ExprParser *p)
 {
     ExprType left = parse_relational(p);
@@ -496,7 +553,7 @@ static ExprType parse_equality(ExprParser *p)
     }
     return left;
 }
-// 2. Логическое И: &&
+
 static ExprType parse_logical_and(ExprParser *p)
 {
     ExprType left = parse_equality(p);
@@ -520,7 +577,7 @@ static ExprType parse_logical_and(ExprParser *p)
     }
     return left;
 }
-// 1. Логическое ИЛИ: ||
+
 static ExprType parse_logical_or(ExprParser *p)
 {
     ExprType left = parse_logical_and(p);
