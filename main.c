@@ -48,6 +48,7 @@ int main(void)
     error_count = check_return_type(errors, error_count, tokens, token_count);
     error_count = check_function_call_arguments(errors, error_count, tokens, token_count);
     error_count = check_code_after_return(errors, error_count, tokens, token_count);
+    error_count = check_break_and_continue_outside_loop(errors, error_count, tokens, token_count);
 
     if (error_count > 0)
     {
