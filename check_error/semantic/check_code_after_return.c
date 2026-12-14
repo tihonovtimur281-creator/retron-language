@@ -27,4 +27,5 @@ int check_code_after_return(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int e
             }
         }
     }
+    return error_count;
 }
