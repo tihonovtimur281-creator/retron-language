@@ -21,7 +21,10 @@ int check_undeclared_field(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int er
             if (strcmp(current_token.value, "fun") == 0)
             {
                 symbol_table_step_into_next_child(&symbol_table);
-                i += 4;                                                  // пропускаем ->, тип, имя, (
+                while (i < token_count && !(tokens[i].type == TOKEN_BRACKET && strcmp(tokens[i].value, "(") == 0))
+                {
+                    i++;
+                }
                 i = where_round_bracket_end(tokens, token_count, i) + 1; // пропускаем параметры и {
                 continue;
             }

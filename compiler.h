@@ -82,6 +82,9 @@ typedef struct
 
     char return_custom_name[MAX_TOKEN_VALUE_LEN];
 
+    bool is_return_array;
+    int return_array_dimension;
+
     int param_count;
     DataType param_types[MAX_FUNCTION_PARAM];
 } FunctionInfo;
@@ -156,6 +159,7 @@ int check_undeclared_functions(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], in
 int check_undeclared_field(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_type_mismatch_during_assignment(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_character_literal_overflow(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
+int check_return_type(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 
 int where_round_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 int where_figure_bracket_end(Token tokens[], int token_count, int index_start_bracket);

@@ -190,7 +190,10 @@ static ExprType parse_primary(ExprParser *p)
         }
         if (sym->kind == KIND_FUNCTION)
         {
-            ExprType res = {.type = sym->details.fnc.return_type, .array_dim = 0, .is_error = false};
+            ExprType res = {
+                .type = sym->details.fnc.return_type,
+                .array_dim = sym->details.fnc.is_return_array ? sym->details.fnc.return_array_dimension : 0,
+                .is_error = false};
             if (res.type == TYPE_CUSTOM)
             {
                 snprintf(res.custom_name, MAX_TOKEN_VALUE_LEN, "%s", sym->details.fnc.return_custom_name);
@@ -291,15 +294,13 @@ static ExprType parse_postfix(ExprParser *p)
                     }
                 }
                 advance(p); // ')'
-
                 if (member->kind != KIND_FUNCTION || arg_idx != member->details.fnc.param_count)
                 {
                     add_expr_error(p, member_tok, "invalid method call or argument count");
                     return make_error_type();
                 }
-
                 left.type = member->details.fnc.return_type;
-                left.array_dim = 0;
+                left.array_dim = member->details.fnc.is_return_array ? member->details.fnc.return_array_dimension : 0;
                 if (left.type == TYPE_CUSTOM)
                 {
                     snprintf(left.custom_name, MAX_TOKEN_VALUE_LEN, "%s", member->details.fnc.return_custom_name);
@@ -356,6 +357,7 @@ static ExprType parse_unary(ExprParser *p)
     }
     return parse_postfix(p);
 }
+// 7. Возведение в степень: **
 // 7. Возведение в степень: **
 static ExprType parse_power(ExprParser *p)
 {
@@ -481,8 +483,7 @@ static ExprType parse_equality(ExprParser *p)
             if (left.is_error || right.is_error)
                 return make_error_type();
             bool both_num = is_numeric(left) && is_numeric(right);
-            bool same_type = (left.type == right.type) && (left.array_dim == right.array_dim) &&
-                             (left.type != TYPE_CUSTOM || strcmp(left.custom_name, right.custom_name) == 0);
+            bool same_type = (left.type == right.type) && (left.array_dim == right.array_dim) && (left.type != TYPE_CUSTOM || strcmp(left.custom_name, right.custom_name) == 0);
             if (!both_num && !same_type)
             {
                 add_expr_error(p, op, "incompatible types for '==' or '!='");

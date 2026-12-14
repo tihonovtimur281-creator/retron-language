@@ -24,7 +24,10 @@ int check_type_mismatch_during_assignment(char errors[MAX_ERRORS][MAX_ERRORS_VAL
             if (strcmp(current_token.value, "fun") == 0)
             {
                 symbol_table_step_into_next_child(&symbol_table);
-                i += 4;                                                  // пропускаем ->, тип, имя, (
+                while (i < token_count && !(tokens[i].type == TOKEN_BRACKET && strcmp(tokens[i].value, "(") == 0))
+                {
+                    i++;
+                }
                 i = where_round_bracket_end(tokens, token_count, i) + 1; // пропускаем параметры и {
                 continue;
             }
@@ -88,9 +91,11 @@ int check_type_mismatch_during_assignment(char errors[MAX_ERRORS][MAX_ERRORS_VAL
                 lhs_start++; // пропускаем тип
             }
 
-            ExprType lhs_type;
-            if (lhs_start + 1 < i && tokens[lhs_start + 1].type == TOKEN_BRACKET && strcmp(tokens[lhs_start + 1].value, "[") == 0 &&
-                lhs_start > 0 && (tokens[lhs_start - 1].type == TOKEN_TYPE || tokens[lhs_start - 1].type == TOKEN_IDENTIFIER))
+                        ExprType lhs_type;
+            // Если это объявление массива вида arr[] = ... или arr1[][] = ...
+            if (lhs_start + 2 < i &&
+                tokens[lhs_start + 1].type == TOKEN_BRACKET && strcmp(tokens[lhs_start + 1].value, "[") == 0 &&
+                tokens[lhs_start + 2].type == TOKEN_BRACKET && strcmp(tokens[lhs_start + 2].value, "]") == 0)
             {
                 Symbol *sym = symbol_table_lookup(&symbol_table, tokens[lhs_start].value);
                 if (!sym)
@@ -106,14 +111,13 @@ int check_type_mismatch_during_assignment(char errors[MAX_ERRORS][MAX_ERRORS_VAL
                 lhs_type = evaluate_expression(tokens, token_count, &temp_pos, errors, &error_count);
             }
 
+
             int rhs_pos = i + 1;
             ExprType rhs_type = evaluate_expression(tokens, token_count, &rhs_pos, errors, &error_count);
 
             if (!are_types_compatible(lhs_type, rhs_type))
             {
-                snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN,
-                         "SemanticError: type mismatch during assignment [line: %d, column: %d]",
-                         current_token.line, current_token.column);
+                snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: type mismatch during assignment [line: %d, column: %d]", current_token.line, current_token.column);
             }
 
             i = rhs_pos - 1;

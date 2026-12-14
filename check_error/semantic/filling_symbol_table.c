@@ -18,11 +18,9 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             Symbol cls_sym = {.kind = KIND_CLASS};
             snprintf(cls_sym.name, MAX_TOKEN_VALUE_LEN, "%s", class_name_tok.value);
 
-            // Создаем область видимости класса через стандартную функцию, чтобы она попала в children
             symbol_table_enter_scope(&symbol_table);
             cls_sym.details.cls.class_scope = symbol_table.current_scope;
 
-            // Добавляем класс в родительскую (глобальную) область
             if (!scope_add_symbol(symbol_table.current_scope->parent, cls_sym))
             {
                 snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of a class [line: %d, column: %d]", class_name_tok.line, class_name_tok.column);
@@ -38,11 +36,31 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             i += 2; // 'fun' и '->'
             DataType ret_type = get_data_type(tokens[i].value);
 
-            Symbol fnc_sym = {.kind = KIND_FUNCTION, .details.fnc.return_type = ret_type};
+            Symbol fnc_sym = {
+                .kind = KIND_FUNCTION,
+                .details.fnc.return_type = ret_type,
+                .details.fnc.is_return_array = false,
+                .details.fnc.return_array_dimension = 0};
+
             if (ret_type == TYPE_CUSTOM)
                 snprintf(fnc_sym.details.fnc.return_custom_name, MAX_TOKEN_VALUE_LEN, "%s", tokens[i].value);
 
-            i++;
+            i++; // переходим за тип возврата
+            int ret_dim = 0;
+
+            // Квадратные скобки только после типа: fun -> int[] foo()
+            while (i + 1 < token_count && tokens[i].type == TOKEN_BRACKET && strcmp(tokens[i].value, "[") == 0 && tokens[i + 1].type == TOKEN_BRACKET && strcmp(tokens[i + 1].value, "]") == 0)
+            {
+                ret_dim++;
+                i += 2;
+            }
+
+            if (ret_dim > 0)
+            {
+                fnc_sym.details.fnc.is_return_array = true;
+                fnc_sym.details.fnc.return_array_dimension = ret_dim;
+            }
+
             Token func_name_tok = tokens[i];
             snprintf(fnc_sym.name, MAX_TOKEN_VALUE_LEN, "%s", func_name_tok.value);
 
@@ -67,6 +85,7 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
                 Symbol param_sym = {
                     .kind = KIND_VARIABLE,
                     .details.var.is_array = false,
+                    .details.var.array_dimension = 0,
                     .details.var.type = p_type,
                     .details.var.line = tokens[i + 1].line,
                     .details.var.column = tokens[i + 1].column};
@@ -74,10 +93,22 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
                     snprintf(param_sym.details.var.custom_type_name, MAX_TOKEN_VALUE_LEN, "%s", tokens[i].value);
                 snprintf(param_sym.name, MAX_TOKEN_VALUE_LEN, "%s", tokens[i + 1].value);
 
-                if (!symbol_table_add(&symbol_table, param_sym))
-                    snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of parameter [line: %d, column: %d]", tokens[i + 1].line, tokens[i + 1].column);
-
                 i += 2;
+
+                int param_dim = 0;
+                while (i + 1 < end_bracket_index && tokens[i].type == TOKEN_BRACKET && strcmp(tokens[i].value, "[") == 0 && tokens[i + 1].type == TOKEN_BRACKET && strcmp(tokens[i + 1].value, "]") == 0)
+                {
+                    param_dim++;
+                    i += 2;
+                }
+                if (param_dim > 0)
+                {
+                    param_sym.details.var.is_array = true;
+                    param_sym.details.var.array_dimension = param_dim;
+                }
+
+                if (!symbol_table_add(&symbol_table, param_sym))
+                    snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SemanticError: re-declaration of parameter [line: %d, column: %d]", param_sym.details.var.line, param_sym.details.var.column);
             }
             fnc_sym.details.fnc.param_count = param_count;
 
@@ -226,18 +257,17 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
             if (strcmp(current_token.value, "while") == 0 || strcmp(current_token.value, "if") == 0 || strcmp(current_token.value, "elseif") == 0)
             {
                 i++;
-                i = where_round_bracket_end(tokens, token_count, i) + 1; // пропускаем '(...)' и '{'
+                i = where_round_bracket_end(tokens, token_count, i) + 1;
                 symbol_table_enter_scope(&symbol_table);
                 continue;
             }
             if (strcmp(current_token.value, "else") == 0)
             {
-                i++; // пропускаем '{'
+                i++;
                 symbol_table_enter_scope(&symbol_table);
                 continue;
             }
         }
-
         if (current_token.type == TOKEN_BRACKET && strcmp(current_token.value, "{") == 0)
         {
             if (pending_for_scope)
@@ -246,7 +276,6 @@ int filling_symbol_table(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int erro
                 symbol_table_enter_scope(&symbol_table);
             continue;
         }
-
         // Выход из любой области видимости
         if (current_token.type == TOKEN_BRACKET && strcmp(current_token.value, "}") == 0)
         {

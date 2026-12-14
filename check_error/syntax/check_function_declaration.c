@@ -8,82 +8,101 @@ int check_function_declaration(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], in
         if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "fun") == 0)
         {
             if (!(tokens[i + 1].type == TOKEN_SYMBOLS && strcmp(tokens[i + 1].value, "->") == 0) ||
-                !(tokens[i + 2].type == TOKEN_TYPE || tokens[i + 2].type == TOKEN_IDENTIFIER) ||
-                !(tokens[i + 3].type == TOKEN_IDENTIFIER))
+                !(tokens[i + 2].type == TOKEN_TYPE || tokens[i + 2].type == TOKEN_IDENTIFIER))
             {
-                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: when declaring a function [line: %d, column: %d]", current_token.line, current_token.column);
-                error_count++;
+                snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SyntaxError: when declaring a function [line: %d, column: %d]", current_token.line, current_token.column);
+                continue;
             }
-            Token bracket_token = tokens[i + 4];
-            if (bracket_token.type != TOKEN_BRACKET && strcmp(bracket_token.value, "(") != 0)
+
+            int cursor = i + 3;
+
+            // Квадратные скобки только после типа: fun -> int[] foo()
+            while (cursor + 1 < token_count && tokens[cursor].type == TOKEN_BRACKET && strcmp(tokens[cursor].value, "[") == 0 && tokens[cursor + 1].type == TOKEN_BRACKET && strcmp(tokens[cursor + 1].value, "]") == 0)
             {
-                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: missing '(' [line: %d, column: %d]", current_token.line, current_token.column);
-                error_count++;
+                cursor += 2;
+            }
+
+            // Сразу за типом (и его []) обязано идти имя функции
+            if (cursor >= token_count || tokens[cursor].type != TOKEN_IDENTIFIER)
+            {
+                snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SyntaxError: when declaring a function [line: %d, column: %d]", current_token.line, current_token.column);
+                continue;
+            }
+            cursor++; // переходим к '('
+
+            Token bracket_token = tokens[cursor];
+            if (bracket_token.type != TOKEN_BRACKET || strcmp(bracket_token.value, "(") != 0)
+            {
+                snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SyntaxError: missing '(' [line: %d, column: %d]", current_token.line, current_token.column);
             }
             else
             {
-                if (tokens[i + 5].type == TOKEN_BRACKET && strcmp(tokens[i + 5].value, ")") == 0)
+                if (tokens[cursor + 1].type == TOKEN_BRACKET && strcmp(tokens[cursor + 1].value, ")") == 0)
                 {
-                    i = i + 5;
+                    i = cursor + 1;
                     continue;
                 }
 
-                bool expext_param = true;
+                bool expect_param = true;
+                int j = cursor + 1;
 
-                int j = i + 5;
-                while (!(tokens[j].type == TOKEN_BRACKET && strcmp(tokens[j].value, ")") == 0))
+                while (j < token_count && !(tokens[j].type == TOKEN_BRACKET && strcmp(tokens[j].value, ")") == 0))
                 {
-                    if (expext_param)
+                    if (expect_param)
                     {
-                        if (tokens[j].type == TOKEN_TYPE && tokens[j + 1].type == TOKEN_IDENTIFIER && ((tokens[j + 2].type == TOKEN_SYMBOLS && strcmp(tokens[j + 2].value, ",") == 0) || (tokens[j + 2].type == TOKEN_BRACKET && strcmp(tokens[j + 2].value, ")") == 0)))
+                        if ((tokens[j].type == TOKEN_TYPE || tokens[j].type == TOKEN_IDENTIFIER) &&
+                            tokens[j + 1].type == TOKEN_IDENTIFIER)
                         {
-                            expext_param = false;
-                            j += 2;
-                            continue;
+                            int after_param = j + 2;
+                            while (after_param + 1 < token_count && tokens[after_param].type == TOKEN_BRACKET && strcmp(tokens[after_param].value, "[") == 0 && tokens[after_param + 1].type == TOKEN_BRACKET && strcmp(tokens[after_param + 1].value, "]") == 0)
+                            {
+                                after_param += 2;
+                            }
+
+                            if ((tokens[after_param].type == TOKEN_SYMBOLS && strcmp(tokens[after_param].value, ",") == 0) ||
+                                (tokens[after_param].type == TOKEN_BRACKET && strcmp(tokens[after_param].value, ")") == 0))
+                            {
+                                expect_param = false;
+                                j = after_param;
+                                continue;
+                            }
                         }
-                        else if (tokens[j].type == TOKEN_IDENTIFIER && tokens[j + 1].type == TOKEN_IDENTIFIER && ((tokens[j + 2].type == TOKEN_SYMBOLS && strcmp(tokens[j + 2].value, ",") == 0) || (tokens[j + 2].type == TOKEN_BRACKET && strcmp(tokens[j + 2].value, ")") == 0)))
-                        {
-                            expext_param = false;
-                            j += 2;
-                            continue;
-                        }
-                        snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: expected parameter type and name [line: %d, column: %d]", tokens[j].line, tokens[j].column);
-                        error_count++;
+
+                        snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SyntaxError: expected parameter type and name [line: %d, column: %d]", tokens[j].line, tokens[j].column);
                         break;
                     }
                     else
                     {
                         if (tokens[j].type == TOKEN_SYMBOLS && strcmp(tokens[j].value, ",") == 0)
                         {
-                            expext_param = true;
+                            expect_param = true;
                             j++;
                             continue;
                         }
 
-                        snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: expected ',' between function parameters [line: %d, column: %d]", tokens[j].line, tokens[j].column);
-                        error_count++;
+                        snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SyntaxError: expected ',' between function parameters [line: %d, column: %d]", tokens[j].line, tokens[j].column);
                         break;
                     }
                 }
-                if (tokens[j].type == TOKEN_BRACKET && strcmp(tokens[j].value, ")") == 0)
+
+                if (j < token_count && tokens[j].type == TOKEN_BRACKET && strcmp(tokens[j].value, ")") == 0)
                 {
-                    if (expext_param)
+                    if (expect_param)
                     {
-                        snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: trailing comma or missing parameter before ')' [line: %d, column: %d]", tokens[j].line, tokens[j].column);
-                        error_count++;
+                        snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SyntaxError: trailing comma or missing parameter before ')' [line: %d, column: %d]", tokens[j].line, tokens[j].column);
                     }
                 }
 
                 i = j;
             }
         }
+
         if (current_token.type == TOKEN_SYMBOLS && strcmp(current_token.value, "->") == 0)
         {
             Token old_token = tokens[i - 1];
-            if (old_token.type != TOKEN_KEYWORD && strcmp(old_token.value, "fun") != 0)
+            if (old_token.type != TOKEN_KEYWORD || strcmp(old_token.value, "fun") != 0)
             {
-                snprintf(errors[error_count], MAX_ERRORS_VALUE_LEN, "SyntaxError: using '->' without the 'fun' keyword [line: %d, column: %d]", current_token.line, current_token.column);
-                error_count++;
+                snprintf(errors[error_count++], MAX_ERRORS_VALUE_LEN, "SyntaxError: using '->' without the 'fun' keyword [line: %d, column: %d]", current_token.line, current_token.column);
             }
         }
     }

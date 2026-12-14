@@ -21,7 +21,10 @@ int check_undeclared_variables(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], in
             if (strcmp(current_token.value, "fun") == 0)
             {
                 symbol_table_step_into_next_child(&symbol_table);
-                i += 4; // пропускаем ->, тип, имя, (
+                while (i < token_count && !(tokens[i].type == TOKEN_BRACKET && strcmp(tokens[i].value, "(") == 0))
+                {
+                    i++;
+                }
                 i = where_round_bracket_end(tokens, token_count, i) + 1; // пропускаем параметры и {
                 continue;
             }
@@ -61,8 +64,10 @@ int check_undeclared_variables(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], in
 
         if (current_token.type == TOKEN_BRACKET && strcmp(current_token.value, "{") == 0)
         {
-            if (pending_for_scope) pending_for_scope = false;
-            else symbol_table_step_into_next_child(&symbol_table);
+            if (pending_for_scope)
+                pending_for_scope = false;
+            else
+                symbol_table_step_into_next_child(&symbol_table);
             continue;
         }
 
@@ -72,10 +77,16 @@ int check_undeclared_variables(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], in
             continue;
         }
 
-
-        
-        if (current_token.type == TOKEN_TYPE) { i++; continue; }
-        if (current_token.type == TOKEN_IDENTIFIER && i + 1 < token_count && tokens[i + 1].type == TOKEN_IDENTIFIER) { i++; continue; }
+        if (current_token.type == TOKEN_TYPE)
+        {
+            i++;
+            continue;
+        }
+        if (current_token.type == TOKEN_IDENTIFIER && i + 1 < token_count && tokens[i + 1].type == TOKEN_IDENTIFIER)
+        {
+            i++;
+            continue;
+        }
 
         if (current_token.type == TOKEN_IDENTIFIER)
         {
