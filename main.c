@@ -4,7 +4,7 @@ SymbolTable symbol_table;
 
 int main(void)
 {
-    FILE *input_file = fopen("example.retron", "r");
+    FILE *input_file = fopen("./examples/example.retron", "r");
     if (!input_file)
     {
         printf("Ошибка чтения файла");
