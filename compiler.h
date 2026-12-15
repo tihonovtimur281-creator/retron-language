@@ -14,6 +14,7 @@
 #define MAX_ERRORS_VALUE_LEN 512
 #define MAX_FUNCTION_PARAM 128
 #define MAX_SCOPE_SYMBOL 8192
+#define MAX_OUTPUT_STRING 8388608
 
 typedef enum
 {
@@ -165,6 +166,7 @@ int check_return_type(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_c
 int check_function_call_arguments(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_code_after_return(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_break_and_continue_outside_loop(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
+int check_type_in_input(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 
 int where_round_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 int where_figure_bracket_end(Token tokens[], int token_count, int index_start_bracket);
