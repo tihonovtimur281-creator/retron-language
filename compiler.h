@@ -6,6 +6,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <stdlib.h>
+#include <math.h>
 
 #define MAX_TOKENS 100000
 #define MAX_TOKEN_VALUE_LEN 512
@@ -143,6 +144,8 @@ void symbol_table_step_into_next_child(SymbolTable *table);
 
 // Прототипы функций
 int lexer(FILE *file, Token tokens[]);
+
+void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_STRING]);
 
 int check_undefined(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);
 int check_error_token(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Token tokens[], int token_count);

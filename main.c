@@ -64,6 +64,27 @@ int main(void)
     else
     {
         // логика компиляции
+        char *c_out_string = malloc(MAX_OUTPUT_STRING);
+        if (!c_out_string)
+        {
+            printf("Не удалось выделить память под выходной код\n");
+        }
+        else
+        {
+            symbol_table_reset_traversal(symbol_table.global_scope);
+            symbol_table.current_scope = symbol_table.global_scope;
+
+            transpile(tokens, token_count, c_out_string);
+
+            FILE *out_file = fopen("./examples/example.c", "w");
+            if (out_file)
+            {
+                fprintf(out_file, c_out_string);
+                fclose(out_file);
+                printf("Compiling successful. Retron file compiled in c\n");
+            }
+            free(c_out_string);
+        }
     }
 
     fclose(input_file);

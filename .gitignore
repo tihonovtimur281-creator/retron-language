@@ -1,2 +1,4 @@
 output/main.exe
 output/
+transpile-c-examples/*
+examples/example.c
