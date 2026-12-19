@@ -6,6 +6,23 @@ class Person {
     {
         echo this.age, this.name;
     }
+    fun -> void constructor(string name, int age) {
+        this.name = name;
+        this.age = age;
+    }
+    fun -> int[] square_ages() {
+        return [this.age ** 2, this.age ** 4];
+    }
+}
+class Animal {
+    int age;
+    string name;
+    float length[];
+    double weight[][];
+
+    fun -> void set_value(int age) {
+        this.age = age;
+    }
 }
 
 Person p = new Person();
