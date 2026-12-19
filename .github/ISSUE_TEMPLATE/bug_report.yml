@@ -1,0 +1,33 @@
+name: Bug report
+description: Сообщить об ошибке при работе компилятора Retron
+title: "[Bug]: "
+labels: ["bug"]
+
+body:
+  - type: textarea
+    id: code
+    attributes:
+      label: Код на Retron
+      description: Вставьте минимальный пример кода на Retron, который вызывает ошибку
+      render: c
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Что произошло (ошибка / сгенерированный C-код)
+      description: Вставьте текст ошибки компилятора или кривой C-код на выходе
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Операционная система
+      options:
+        - Windows
+        - Linux
+        - macOS
+    validations:
+      required: true
