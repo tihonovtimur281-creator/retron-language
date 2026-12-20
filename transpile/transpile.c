@@ -28,6 +28,9 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     char *string_stdfunction_sum_string = "const char* sum_strings(char* str1, char* str2)\n{\n\tchar* return_str = (char*)malloc(strlen(str1) + strlen(str2) + 1);\n\tsnprintf(return_str, strlen(str1) + strlen(str2) + 1, \"%%s%%s\", str1, str2);\n\treturn return_str;\n}\n\n\n";
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "%s", string_stdfunction_sum_string);
 
+    char *string_print_stdfunction = "#define GET_FORMAT(x) _Generic((x), \\\n\tbool:               \"%%d\",   \\\n\tchar:               \"%%c\",   \\\n\tshort:              \"%%hd\",  \\\n\tint:                \"%%d\",   \\\n\tlong long:          \"%%lld\", \\\n\tfloat:              \"%%f\",   \\\n\tdouble:             \"%%f\",   \\\n\tchar *:             \"%%s\",   \\\n\tconst char *:       \"%%s\",   \\\n\tdefault:            \"%%p\"    \\\n)\n\n#define print(x) printf(GET_FORMAT(x), (x))\n\n\n";
+    snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "%s", string_print_stdfunction);
+
     // classes
     for (int i = 0; i < token_count; i++)
     {
@@ -142,6 +145,8 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                             else
                             {
                                 snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s%s (*%s)(struct %s this);\n", tokens[index_return_type].value, zvezdocki, tokens[index_name_method].value, name_class_token.value);
+
+                                free(zvezdocki);
                             }
                         }
                     }
@@ -155,7 +160,7 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
             // realisation method and constructor
         }
     }
-    // function
+    // function возвращающие массив и нет
     // main
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "int main(int argc, char const *argv[])\n{\n");
     // code
@@ -163,3 +168,24 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\treturn 0;\n}\n");
 }
 // snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "");
+
+// функция для компиляции блока кода
+static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING])
+{
+    Token current_token;
+    // start_index включительно, end_index не включительно
+    for (int i = start_index; i < end_index; i++)
+    {
+        current_token = tokens[i];
+        // объявления с инициализацией и без обычных переменных/массивы
+
+        // присваивание переменным и массивам
+        // echo
+        // input
+        // if elseif else
+        // for while
+        // new
+        // call function
+        // call method
+    }
+}
