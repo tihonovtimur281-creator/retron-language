@@ -1,6 +1,8 @@
 #include "../compiler.h"
 #include "../helpers/expression_parser.h"
 
+static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING]);
+
 static const char *type_convert(const char *retron_type)
 {
     if (strcmp(retron_type, "string") == 0)
@@ -164,6 +166,7 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     // main
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "int main(int argc, char const *argv[])\n{\n");
     // code
+    transpile_block_code(tokens, 0, token_count, output_string + strlen(output_string));
     // }
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\treturn 0;\n}\n");
 }
@@ -173,13 +176,70 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
 static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING])
 {
     Token current_token;
+    if ((start_index == end_index) || (start_index == end_index - 1))
+        return;
+
     // start_index включительно, end_index не включительно
     for (int i = start_index; i < end_index; i++)
     {
         current_token = tokens[i];
-        // объявления с инициализацией и без обычных переменных/массивы
 
+        if (current_token.type == TOKEN_KEYWORD &&
+            (strcmp(current_token.value, "class") == 0 || strcmp(current_token.value, "fun") == 0))
+        {
+            // Идем вперед до открывающей фигурной скобки тела класса или функции
+            while (i < end_index && !(tokens[i].type == TOKEN_BRACKET && strcmp(tokens[i].value, "{") == 0))
+            {
+                i++;
+            }
+
+            // Перепрыгиваем на закрывающую скобку '}' (в конце итерации for сделает i++)
+            int block_end = where_figure_bracket_end(tokens, end_index, i);
+            if (block_end != -1)
+            {
+                i = block_end;
+            }
+            continue;
+        }
+        // объявления с инициализацией и без обычных переменных/массивы
+        if (current_token.type == TOKEN_TYPE)
+        {
+            if (tokens[i + 2].type == TOKEN_SYMBOLS && strcmp(tokens[i + 2].value, ";") == 0)
+            {
+                // без инициализации
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "%s %s%s\n", type_convert(current_token.value), tokens[i + 1].value, tokens[i + 2].value);
+                i += 2;
+                current_token = tokens[i];
+            }
+            else
+            {
+                // инициализация
+            }
+            // arrays
+            if (tokens[i + 2].type == TOKEN_BRACKET && strcmp(tokens[i + 2].value, "[") == 0)
+            {
+                bool is_init = false;
+
+                int tmp = i;
+                while (!(tokens[tmp].type == TOKEN_SYMBOLS && strcmp(tokens[tmp].value, ";") == 0))
+                {
+                    if (tokens[tmp].type == TOKEN_OPERATOR && strcmp(tokens[tmp].value, "=") == 0)
+                    {
+                        is_init = true;
+                    }
+                    tmp++;
+                }
+
+                if (is_init)
+                {
+                }
+                else
+                {
+                }
+            }
+        }
         // присваивание переменным и массивам
+        // объявления объектов
         // echo
         // input
         // if elseif else
