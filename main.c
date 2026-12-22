@@ -1,6 +1,5 @@
 #include "compiler.h"
-
-SymbolTable symbol_table;
+#include "./transpile/transpile.h"
 
 int main(void)
 {

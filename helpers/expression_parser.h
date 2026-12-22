@@ -20,7 +20,7 @@ typedef struct
     int *error_count;
 } ExprParser;
 
-ExprType evaluate_expression(Token tokens[], int token_count, int *current_index,
+CORE_API ExprType evaluate_expression(Token tokens[], int token_count, int *current_index,
                              char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int *error_count);
 
 static inline bool is_numeric_datatype(DataType dt)

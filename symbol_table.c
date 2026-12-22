@@ -1,5 +1,7 @@
 #include "compiler.h"
 
+CORE_API SymbolTable symbol_table;
+
 void symbol_table_init(SymbolTable *table)
 {
     Scope *global_scope = (Scope *)calloc(1, sizeof(Scope));
