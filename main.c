@@ -3,6 +3,8 @@
 
 int main(void)
 {
+    setlocale(LC_ALL, ".UTF-8");
+
     FILE *input_file = fopen("./examples/example.retron", "r");
     if (!input_file)
     {

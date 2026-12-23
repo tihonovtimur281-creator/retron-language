@@ -7,6 +7,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include <math.h>
+#include <locale.h>
 
 #ifdef _WIN32
     #ifdef RETRON_CORE_EXPORTS

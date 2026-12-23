@@ -23,7 +23,7 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
 {
     Token current_token;
 
-    char *headers = "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include <math.h>\n#include <stdbool.h>\n\n\n";
+    char *headers = "#include <stdio.h>\n#include <locale.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n#include <math.h>\n#include <stdbool.h>\n\n\n";
     snprintf(output_string, MAX_OUTPUT_STRING, headers);
 
     // stdfunctions
@@ -56,7 +56,7 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                     int dims = 0;
                     i += 3;
                     current_token = tokens[i];
-                    if (strcmp(current_token.value, "]") == 0)
+                    while (strcmp(current_token.value, "]") == 0)
                     {
                         dims++;
                         i += 2;
@@ -86,18 +86,13 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                     int index_return_type = i;
 
                     int return_dims = 0;
-                    if (tokens[i + 2].type == TOKEN_BRACKET && strcmp(tokens[i + 2].value, "]") == 0)
+                    while (i + 2 < token_count && tokens[i + 1].type == TOKEN_BRACKET && strcmp(tokens[i + 1].value, "[") == 0 && tokens[i + 2].type == TOKEN_BRACKET && strcmp(tokens[i + 2].value, "]") == 0)
                     {
                         i += 2;
-                        current_token = tokens[i];
                         return_dims++;
-                        while (current_token.type == TOKEN_IDENTIFIER && strcmp(current_token.value, "]") == 0)
-                        {
-                            i += 2;
-                            current_token = tokens[i];
-                            return_dims++;
-                        }
                     }
+                    current_token = tokens[i];
+
                     i++;
                     int index_name_method = i;
 
@@ -135,7 +130,7 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                         // возвращение многомерного массива
                         if (strcmp(tokens[index_name_method].value, "constructor") != 0)
                         {
-                            char *zvezdocki = (char *)malloc(return_dims);
+                            char *zvezdocki = (char *)calloc(return_dims + 1, sizeof(char ));
                             for (int j = 0; j < return_dims; j++)
                             {
                                 zvezdocki[j] = '*';
@@ -166,6 +161,7 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     // main
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "int main(int argc, char const *argv[])\n{\n");
     // code
+    snprintf(output_string +strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\tsetlocale(LC_ALL, \".UTF-8\");\n");
     transpile_block_code(tokens, 0, token_count, output_string + strlen(output_string));
     // }
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\treturn 0;\n}\n");
@@ -230,7 +226,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
             if (tokens[i + 2].type == TOKEN_SYMBOLS && strcmp(tokens[i + 2].value, ";") == 0)
             {
                 // без инициализации
-                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "%s %s%s\n", type_convert(current_token.value), tokens[i + 1].value, tokens[i + 2].value);
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s %s%s\n", type_convert(current_token.value), tokens[i + 1].value, tokens[i + 2].value);
                 i += 2;
                 current_token = tokens[i];
             }
