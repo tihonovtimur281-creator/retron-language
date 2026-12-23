@@ -13,4 +13,4 @@ if %errorlevel% neq 0 (
 echo Compiling end.
 
 chcp 65001 > nul
-output\main.exe
+output\retron.exe

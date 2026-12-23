@@ -27,10 +27,10 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     snprintf(output_string, MAX_OUTPUT_STRING, headers);
 
     // stdfunctions
-    char *string_stdfunction_sum_string = "const char* sum_strings(char* str1, char* str2)\n{\n\tchar* return_str = (char*)malloc(strlen(str1) + strlen(str2) + 1);\n\tsnprintf(return_str, strlen(str1) + strlen(str2) + 1, \"%%s%%s\", str1, str2);\n\treturn return_str;\n}\n\n\n";
+    char *string_stdfunction_sum_string = "const char* stdRetron_sum_strings(char* str1, char* str2)\n{\n\tchar* return_str = (char*)malloc(strlen(str1) + strlen(str2) + 1);\n\tsnprintf(return_str, strlen(str1) + strlen(str2) + 1, \"%%s%%s\", str1, str2);\n\treturn return_str;\n}\n\n\n";
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "%s", string_stdfunction_sum_string);
 
-    char *string_print_stdfunction = "#define GET_FORMAT(x) _Generic((x), \\\n\tbool:               \"%%d\",   \\\n\tchar:               \"%%c\",   \\\n\tshort:              \"%%hd\",  \\\n\tint:                \"%%d\",   \\\n\tlong long:          \"%%lld\", \\\n\tfloat:              \"%%f\",   \\\n\tdouble:             \"%%f\",   \\\n\tchar *:             \"%%s\",   \\\n\tconst char *:       \"%%s\",   \\\n\tdefault:            \"%%p\"    \\\n)\n\n#define print(x) printf(GET_FORMAT(x), (x))\n\n\n";
+    char *string_print_stdfunction = "#define GET_FORMAT(x) _Generic((x), \\\n\tbool:               \"%%d\",   \\\n\tchar:               \"%%c\",   \\\n\tshort:              \"%%hd\",  \\\n\tint:                \"%%d\",   \\\n\tlong long:          \"%%lld\", \\\n\tfloat:              \"%%f\",   \\\n\tdouble:             \"%%f\",   \\\n\tchar *:             \"%%s\",   \\\n\tconst char *:       \"%%s\",   \\\n\tdefault:            \"%%p\"    \\\n)\n\n#define stdRetron_print(x) printf(GET_FORMAT(x), (x))\n\n\n";
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "%s", string_print_stdfunction);
 
     // classes
@@ -204,17 +204,6 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         // объявления с инициализацией и без обычных переменных/массивы
         if (current_token.type == TOKEN_TYPE)
         {
-            if (tokens[i + 2].type == TOKEN_SYMBOLS && strcmp(tokens[i + 2].value, ";") == 0)
-            {
-                // без инициализации
-                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "%s %s%s\n", type_convert(current_token.value), tokens[i + 1].value, tokens[i + 2].value);
-                i += 2;
-                current_token = tokens[i];
-            }
-            else
-            {
-                // инициализация
-            }
             // arrays
             if (tokens[i + 2].type == TOKEN_BRACKET && strcmp(tokens[i + 2].value, "[") == 0)
             {
@@ -236,6 +225,18 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 else
                 {
                 }
+            }
+
+            if (tokens[i + 2].type == TOKEN_SYMBOLS && strcmp(tokens[i + 2].value, ";") == 0)
+            {
+                // без инициализации
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "%s %s%s\n", type_convert(current_token.value), tokens[i + 1].value, tokens[i + 2].value);
+                i += 2;
+                current_token = tokens[i];
+            }
+            else
+            {
+                // инициализация
             }
         }
         // присваивание переменным и массивам
