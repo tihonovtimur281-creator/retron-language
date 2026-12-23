@@ -1,6 +1,7 @@
 #include "transpile.h"
 #include "../helpers/expression_parser.h"
 
+static void transpile_expression(Token tokens[], int expr_start, int expr_end, char *out_expr, int max_len);
 static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING]);
 
 static const char *type_convert(const char *retron_type)
@@ -130,7 +131,7 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                         // возвращение многомерного массива
                         if (strcmp(tokens[index_name_method].value, "constructor") != 0)
                         {
-                            char *zvezdocki = (char *)calloc(return_dims + 1, sizeof(char ));
+                            char *zvezdocki = (char *)calloc(return_dims + 1, sizeof(char));
                             for (int j = 0; j < return_dims; j++)
                             {
                                 zvezdocki[j] = '*';
@@ -161,7 +162,7 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     // main
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "int main(int argc, char const *argv[])\n{\n");
     // code
-    snprintf(output_string +strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\tsetlocale(LC_ALL, \".UTF-8\");\n");
+    snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\tsetlocale(LC_ALL, \".UTF-8\");\n");
     transpile_block_code(tokens, 0, token_count, output_string + strlen(output_string));
     // }
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\treturn 0;\n}\n");
@@ -230,9 +231,22 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 i += 2;
                 current_token = tokens[i];
             }
-            else
+            else if (tokens[i + 2].type == TOKEN_OPERATOR && strcmp(tokens[i + 2].value, "=") == 0)
             {
-                // инициализация
+                int start_expr = i + 3;
+                int end_expr = start_expr;
+                while (!(tokens[end_expr].type == TOKEN_SYMBOLS && strcmp(tokens[end_expr].value, ";") == 0))
+                {
+                    end_expr++;
+                }
+
+                char c_expr[8192];
+                transpile_expression(tokens, start_expr, end_expr, c_expr, MAX_OUTPUT_STRING);
+
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s %s = %s", type_convert(current_token.value), tokens[i + 1].value, c_expr);
+
+                i = end_index;
+                continue;
             }
         }
         // присваивание переменным и массивам
@@ -245,4 +259,10 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         // call function
         // call method
     }
+}
+
+static void transpile_expression(Token tokens[], int expr_start, int expr_end, char *out_expr, int max_len)
+{
+    out_expr[0] = '\0';
+        
 }

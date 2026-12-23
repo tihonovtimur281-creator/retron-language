@@ -62,6 +62,10 @@ else {
 float arr[] = [23.65, 43.98, 23.01];
 double arr1[][] = [[87.98, 34.001], [54.5, 23.03]];
 int arr2[][][];
+int arr3[] = [67, 88, 11]
 
 string str = "flll\"124";
 char ch = '\n';
+
+string str45 = str + " Hello";
+int eeee = p.age + arr3[2] * (3 - add(6, 7));
