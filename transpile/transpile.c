@@ -218,9 +218,11 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
                 if (is_init)
                 {
+                    continue;
                 }
                 else
                 {
+                    continue;
                 }
             }
 
@@ -246,7 +248,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
                 snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s %s = %s;\n", type_convert(current_token.value), tokens[i + 1].value, c_expr);
 
-                i = end_index;
+                i = end_expr;
                 continue;
             }
         }
