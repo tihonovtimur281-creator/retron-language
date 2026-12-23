@@ -62,7 +62,7 @@ else {
 float arr[] = [23.65, 43.98, 23.01];
 double arr1[][] = [[87.98, 34.001], [54.5, 23.03]];
 int arr2[][][];
-int arr3[] = [67, 88, 11]
+int arr3[] = [67, 88, 11];
 
 string str = "flll\"124";
 char ch = '\n';

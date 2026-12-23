@@ -230,8 +230,9 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s %s%s\n", type_convert(current_token.value), tokens[i + 1].value, tokens[i + 2].value);
                 i += 2;
                 current_token = tokens[i];
+                continue;
             }
-            else if (tokens[i + 2].type == TOKEN_OPERATOR && strcmp(tokens[i + 2].value, "=") == 0)
+            else
             {
                 int start_expr = i + 3;
                 int end_expr = start_expr;
@@ -243,7 +244,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 char c_expr[8192];
                 transpile_expression(tokens, start_expr, end_expr, c_expr, MAX_OUTPUT_STRING);
 
-                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s %s = %s", type_convert(current_token.value), tokens[i + 1].value, c_expr);
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s %s = %s;\n", type_convert(current_token.value), tokens[i + 1].value, c_expr);
 
                 i = end_index;
                 continue;
@@ -264,5 +265,5 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 static void transpile_expression(Token tokens[], int expr_start, int expr_end, char *out_expr, int max_len)
 {
     out_expr[0] = '\0';
-        
+    snprintf(out_expr, max_len, "23");
 }
