@@ -1,7 +1,6 @@
 #include "transpile.h"
 #include "../helpers/expression_parser.h"
 
-static void transpile_expression(Token tokens[], int expr_start, int expr_end, char *out_expr, int max_len);
 static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING]);
 
 static const char *type_convert(const char *retron_type)
@@ -155,14 +154,15 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                 current_token = tokens[i];
             }
             snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "} %s;\n", name_class_token.value);
-            // realisation method and constructor
+            // realisation method
+            // realisation constructor
         }
     }
     // function возвращающие массив и нет
     // main
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "int main(int argc, char const *argv[])\n{\n");
     // code
-    snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\tsetlocale(LC_ALL, \".UTF-8\");\n");
+    snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\tsetlocale(LC_ALL, \".UTF-8\");\n\n");
     transpile_block_code(tokens, 0, token_count, output_string + strlen(output_string));
     // }
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\treturn 0;\n}\n");
@@ -181,9 +181,11 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
     {
         current_token = tokens[i];
 
-        if (current_token.type == TOKEN_KEYWORD &&
-            (strcmp(current_token.value, "class") == 0 || strcmp(current_token.value, "fun") == 0))
+        if (current_token.type == TOKEN_KEYWORD && (strcmp(current_token.value, "class") == 0 || strcmp(current_token.value, "fun") == 0))
         {
+            symbol_table_step_into_next_child(&symbol_table);
+            symbol_table_exit_scope(&symbol_table);
+
             // Идем вперед до открывающей фигурной скобки тела класса или функции
             while (i < end_index && !(tokens[i].type == TOKEN_BRACKET && strcmp(tokens[i].value, "{") == 0))
             {
@@ -218,10 +220,12 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
                 if (is_init)
                 {
+                    i = tmp;
                     continue;
                 }
                 else
                 {
+                    i = tmp;
                     continue;
                 }
             }
@@ -243,8 +247,9 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                     end_expr++;
                 }
 
+                char *curr_cls = NULL;
                 char c_expr[8192];
-                transpile_expression(tokens, start_expr, end_expr, c_expr, MAX_OUTPUT_STRING);
+                transpile_expression(tokens, start_expr, end_expr, c_expr, MAX_OUTPUT_STRING, curr_cls);
 
                 snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s %s = %s;\n", type_convert(current_token.value), tokens[i + 1].value, c_expr);
 
@@ -262,10 +267,4 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         // call function
         // call method
     }
-}
-
-static void transpile_expression(Token tokens[], int expr_start, int expr_end, char *out_expr, int max_len)
-{
-    out_expr[0] = '\0';
-    snprintf(out_expr, max_len, "23");
 }

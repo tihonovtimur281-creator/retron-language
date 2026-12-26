@@ -17,7 +17,7 @@ gcc -shared -DRETRON_SEMANTIC_EXPORTS -finput-charset=UTF-8 -fexec-charset=UTF-8
 if %errorlevel% neq 0 exit /b %errorlevel%
 
 echo [4/5] Build retron_transpile.dll...
-gcc -shared -DRETRON_TRANSPILE_EXPORTS -finput-charset=UTF-8 -fexec-charset=UTF-8 -g transpile\transpile.c output\retron_core.dll -o output\retron_transpile.dll
+gcc -shared -DRETRON_TRANSPILE_EXPORTS -finput-charset=UTF-8 -fexec-charset=UTF-8 -g transpile\transpile.c transpile\expr_parser.c output\retron_core.dll -o output\retron_transpile.dll
 if %errorlevel% neq 0 exit /b %errorlevel%
 
 echo [5/5] Build retron.exe...
