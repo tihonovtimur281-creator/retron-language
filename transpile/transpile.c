@@ -143,8 +143,8 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                             {
                                 snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s%s (*%s)(struct %s this);\n", tokens[index_return_type].value, zvezdocki, tokens[index_name_method].value, name_class_token.value);
 
-                                free(zvezdocki);
                             }
+                            free(zvezdocki);
                         }
                     }
                     i++;
@@ -220,13 +220,50 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
                 if (is_init)
                 {
+                    const char *type_array = type_convert(tokens[i].value);
+                    const char *name_array = tokens[i + 1].value;
+
+                    int dims = 0;
+                    i = i + 2;
+                    current_token = tokens[i];
+
+                    while (current_token.type == TOKEN_BRACKET && strcmp(current_token.value, "[") == 0 && tokens[i + 1].type == TOKEN_BRACKET && strcmp(tokens[i + 1].value, "]") == 0)
+                    {
+                        dims++;
+                        i += 2;
+                        current_token = tokens[i];
+                    }
+
+                    char *zvezdochki = (char *)calloc(dims + 1, sizeof(char));
+                    for (int j = 0; j < dims; j++)
+                    {
+                        zvezdochki[j] = '*';
+                    }
+
+                    int rhs_start = i + 1; // пропускаем '='
+                    if (tokens[rhs_start].type == TOKEN_BRACKET && strcmp(tokens[rhs_start].value, "[") == 0)
+                    {
+                        snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s%s %s;\n", type_array, zvezdochki, name_array);
+
+                        int close_br = where_square_bracket_end(tokens, tmp, rhs_start);
+                        transpile_array_init(tokens, rhs_start, close_br, name_array, type_array, dims, NULL, output_block_c_code);
+                    }
+                    else
+                    {
+                        char rhs_c[4096];
+                        transpile_expression(tokens, rhs_start, tmp, rhs_c, sizeof(rhs_c), NULL);
+                        snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s%s %s = %s;\n", type_array, zvezdochki, name_array, rhs_c);
+                    }
+
+                    free(zvezdochki);
+
                     i = tmp;
                     current_token = tokens[i];
                     continue;
                 }
                 else
                 {
-                    const char *type_array = type_convert(current_token.value);
+                    const char *type_array = type_convert(tokens[i].value);
                     const char *name_array = tokens[i + 1].value;
 
                     int dims = 0;
@@ -239,13 +276,15 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                         i += 2;
                         current_token = tokens[i];
                     }
-                    char *zvezdochki = (char *)malloc(dims);
+                    char *zvezdochki = (char *)malloc(dims + 1);
 
                     for (int j = 0; j < dims; j++)
                     {
                         zvezdochki[j] = '*';
                     }
-                    snprintf(output_block_c_code, MAX_OUTPUT_STRING, "\t%s %s%s = NULL;\n", type_array, zvezdochki, name_array);
+                    zvezdochki[dims] = '\0';
+
+                    snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s%s %s = NULL;\n", type_array, zvezdochki, name_array);
 
                     free(zvezdochki);
 
@@ -282,7 +321,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 continue;
             }
         }
-        // присваивание переменным и массивам
+        // присваивание переменным и массивам и полям
         // объявления объектов
         // echo
         // input
