@@ -221,11 +221,36 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 if (is_init)
                 {
                     i = tmp;
+                    current_token = tokens[i];
                     continue;
                 }
                 else
                 {
+                    const char *type_array = type_convert(current_token.value);
+                    const char *name_array = tokens[i + 1].value;
+
+                    int dims = 0;
+                    i = i + 3;
+                    current_token = tokens[i];
+
+                    while (current_token.type == TOKEN_BRACKET && strcmp(current_token.value, "]") == 0)
+                    {
+                        dims++;
+                        i += 2;
+                        current_token = tokens[i];
+                    }
+                    char *zvezdochki = (char *)malloc(dims);
+
+                    for (int j = 0; j < dims; j++)
+                    {
+                        zvezdochki[j] = '*';
+                    }
+                    snprintf(output_block_c_code, MAX_OUTPUT_STRING, "\t%s %s%s = NULL;\n", type_array, zvezdochki, name_array);
+
+                    free(zvezdochki);
+
                     i = tmp;
+                    current_token = tokens[i];
                     continue;
                 }
             }
