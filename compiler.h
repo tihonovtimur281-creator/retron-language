@@ -196,6 +196,7 @@ SEMANTIC_API int check_type_in_input(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LE
 
 CORE_API int where_round_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 CORE_API int where_figure_bracket_end(Token tokens[], int token_count, int index_start_bracket);
+CORE_API int where_square_bracket_end(Token tokens[], int token_count, int index_start_bracket);
 
 CORE_API void print_tokens(Token tokens[], int token_count);
 
