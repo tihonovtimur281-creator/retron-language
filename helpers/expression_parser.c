@@ -176,7 +176,7 @@ static ExprType parse_primary(ExprParser *p)
         return make_error_type();
     }
 
-    // Конструктор: new ClassName()
+    // Конструктор: new ClassName(args...)
     if (t.type == TOKEN_KEYWORD && strcmp(t.value, "new") == 0)
     {
         Token cls_tok = advance(p);
@@ -185,12 +185,61 @@ static ExprType parse_primary(ExprParser *p)
         {
             return make_error_type();
         }
+
+        Symbol *ctor = symbol_table_lookup_in_class(sym, "constructor");
+        int arg_idx = 0;
+        bool has_type_error = false;
+
         if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, "(") == 0)
         {
-            advance(p);
+            advance(p); // '('
+            while (peek(p).type != TOKEN_EOF && !(peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, ")") == 0))
+            {
+                int before_pos = p->pos;
+                Token arg_tok = peek(p);
+                ExprType arg_type = parse_logical_or(p);
+
+                if (ctor && ctor->kind == KIND_FUNCTION && arg_idx < ctor->details.fnc.param_count)
+                {
+                    if (!are_arg_types_compatible(&ctor->details.fnc, arg_idx, arg_type))
+                    {
+                        add_expr_error(p, arg_tok, "argument type mismatch in constructor call");
+                        has_type_error = true;
+                    }
+                }
+
+                arg_idx++;
+                if (peek(p).type == TOKEN_SYMBOLS && strcmp(peek(p).value, ",") == 0)
+                {
+                    advance(p);
+                }
+                if (p->pos == before_pos)
+                {
+                    advance(p); // защита от зацикливания
+                }
+            }
             if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, ")") == 0)
-                advance(p);
+                advance(p); // ')'
         }
+
+        // Вызов без аргументов (arg_idx == 0) разрешён всегда (даже если constructor не объявлен или принимает параметры)
+        if (arg_idx > 0)
+        {
+            if (!ctor || ctor->kind != KIND_FUNCTION)
+            {
+                add_expr_error(p, cls_tok, "class has no constructor accepting arguments");
+                return make_error_type();
+            }
+            if (arg_idx != ctor->details.fnc.param_count)
+            {
+                add_expr_error(p, cls_tok, "wrong number of arguments in constructor call");
+                return make_error_type();
+            }
+        }
+
+        if (has_type_error)
+            return make_error_type();
+
         ExprType res = {.type = TYPE_CUSTOM, .array_dim = 0, .is_error = false};
         snprintf(res.custom_name, MAX_TOKEN_VALUE_LEN, "%s", sym->name);
         return res;
@@ -261,7 +310,6 @@ static ExprType parse_postfix(ExprParser *p)
                     add_expr_error(p, arg_tok, "argument type mismatch in function call");
                 }
             }
-
             arg_idx++;
             if (peek(p).type == TOKEN_SYMBOLS && strcmp(peek(p).value, ",") == 0)
             {
@@ -274,19 +322,16 @@ static ExprType parse_postfix(ExprParser *p)
         }
         if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, ")") == 0)
             advance(p); // ')'
-
         if (func_sym && arg_idx != func_sym->details.fnc.param_count)
         {
             add_expr_error(p, start_tok, "wrong number of arguments in function call");
             return make_error_type();
         }
     }
-
     // Цикл по цепочке: arr[0].field.method()
     while (true)
     {
         Token next = peek(p);
-
         // 1. Индексация массива: [ expr ]
         if (next.type == TOKEN_BRACKET && strcmp(next.value, "[") == 0)
         {
@@ -294,7 +339,6 @@ static ExprType parse_postfix(ExprParser *p)
             ExprType idx_type = parse_logical_or(p);
             if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, "]") == 0)
                 advance(p); // ']'
-
             if (left.array_dim <= 0)
             {
                 add_expr_error(p, next, "indexing a non-array type");
@@ -312,20 +356,17 @@ static ExprType parse_postfix(ExprParser *p)
         {
             advance(p); // '.'
             Token member_tok = advance(p);
-
             if (left.array_dim > 0 || left.type != TYPE_CUSTOM)
             {
                 add_expr_error(p, member_tok, "member access on non-object");
                 return make_error_type();
             }
-
             Symbol *cls_sym = symbol_table_lookup(&symbol_table, left.custom_name);
             Symbol *member = symbol_table_lookup_in_class(cls_sym, member_tok.value);
             if (!member)
             {
                 return make_error_type();
             }
-
             if (peek(p).type == TOKEN_BRACKET && strcmp(peek(p).value, "(") == 0)
             {
                 advance(p); // '('
@@ -387,7 +428,6 @@ static ExprType parse_postfix(ExprParser *p)
     }
     return left;
 }
-
 static ExprType parse_unary(ExprParser *p)
 {
     Token op = peek(p);
@@ -417,7 +457,6 @@ static ExprType parse_unary(ExprParser *p)
     }
     return parse_postfix(p);
 }
-
 static ExprType parse_power(ExprParser *p)
 {
     ExprType left = parse_unary(p);
@@ -527,7 +566,6 @@ static ExprType parse_relational(ExprParser *p)
     }
     return left;
 }
-
 static ExprType parse_equality(ExprParser *p)
 {
     ExprType left = parse_relational(p);
@@ -553,7 +591,6 @@ static ExprType parse_equality(ExprParser *p)
     }
     return left;
 }
-
 static ExprType parse_logical_and(ExprParser *p)
 {
     ExprType left = parse_equality(p);
@@ -577,7 +614,6 @@ static ExprType parse_logical_and(ExprParser *p)
     }
     return left;
 }
-
 static ExprType parse_logical_or(ExprParser *p)
 {
     ExprType left = parse_logical_and(p);
