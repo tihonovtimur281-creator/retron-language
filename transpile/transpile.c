@@ -18,6 +18,32 @@ static const char *type_convert(const char *retron_type)
         return retron_type;
     }
 }
+static const char *datatype_to_c_str(DataType dt, const char *custom_name)
+{
+    switch (dt)
+    {
+    case TYPE_CHAR:
+        return "char";
+    case TYPE_SHORT:
+        return "short";
+    case TYPE_INT:
+        return "int";
+    case TYPE_LONG:
+        return "long long";
+    case TYPE_FLOAT:
+        return "float";
+    case TYPE_DOUBLE:
+        return "double";
+    case TYPE_BOOL:
+        return "bool";
+    case TYPE_STRING:
+        return "char*";
+    case TYPE_CUSTOM:
+        return custom_name;
+    default:
+        return "void";
+    }
+}
 
 void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_STRING])
 {
@@ -27,11 +53,14 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     snprintf(output_string, MAX_OUTPUT_STRING, headers);
 
     // stdfunctions
-    char *string_stdfunction_sum_string = "const char* stdRetron_sum_strings(char* str1, char* str2)\n{\n\tchar* return_str = (char*)malloc(strlen(str1) + strlen(str2) + 1);\n\tsnprintf(return_str, strlen(str1) + strlen(str2) + 1, \"%%s%%s\", str1, str2);\n\treturn return_str;\n}\n\n\n";
+    char *string_stdfunction_sum_string = "char* stdRetron_sum_strings(char* str1, char* str2)\n{\n\tchar* return_str = (char*)malloc(strlen(str1) + strlen(str2) + 1);\n\tsnprintf(return_str, strlen(str1) + strlen(str2) + 1, \"%%s%%s\", str1, str2);\n\treturn return_str;\n}\n\n\n";
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "%s", string_stdfunction_sum_string);
 
     char *string_print_stdfunction = "#define GET_FORMAT(x) _Generic((x), \\\n\tbool:               \"%%d\",   \\\n\tchar:               \"%%c\",   \\\n\tshort:              \"%%hd\",  \\\n\tint:                \"%%d\",   \\\n\tlong long:          \"%%lld\", \\\n\tfloat:              \"%%f\",   \\\n\tdouble:             \"%%f\",   \\\n\tchar *:             \"%%s\",   \\\n\tconst char *:       \"%%s\",   \\\n\tdefault:            \"%%p\"    \\\n)\n\n#define stdRetron_print(x) printf(GET_FORMAT(x), (x))\n\n\n";
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "%s", string_print_stdfunction);
+
+    char *array_helper = "void* stdRetron_arr_set_size(void *ptr, int needed_idx, size_t elem_size)\n{\n\tsize_t *raw = ptr ? ((size_t*)ptr - 1) : NULL;\n\tsize_t cur_len = raw ? raw[0] : 0;\n\tif ((size_t)needed_idx >= cur_len)\n\t{\n\t\tsize_t new_len = needed_idx + 1;\n\t\traw = (size_t*)realloc(raw, sizeof(size_t) + elem_size * new_len);\n\t\traw[0] = new_len;\n\t\tvoid *data = (void*)(raw + 1);\n\t\tmemset((char*)data + cur_len * elem_size, 0, (new_len - cur_len) * elem_size);\n\t\treturn data;\n\t}\n\treturn ptr;\n}\n\n\n";
+    snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "%s", array_helper);
 
     // classes
     for (int i = 0; i < token_count; i++)
@@ -320,7 +349,123 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 continue;
             }
         }
-        // присваивание переменным и массивам и полям
+        // присваивание переменным, массивам, элементам массива, полям
+        if ((current_token.type == TOKEN_IDENTIFIER || (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "this") == 0)) && !(current_token.type == TOKEN_IDENTIFIER && i + 1 < end_index && tokens[i + 1].type == TOKEN_IDENTIFIER))
+        {
+            int eq_pos = -1;
+            int semi_pos = i;
+            while (semi_pos < end_index && !(tokens[semi_pos].type == TOKEN_SYMBOLS && strcmp(tokens[semi_pos].value, ";") == 0))
+            {
+                if (eq_pos == -1 && tokens[semi_pos].type == TOKEN_OPERATOR && strcmp(tokens[semi_pos].value, "=") == 0)
+                {
+                    eq_pos = semi_pos;
+                }
+                semi_pos++;
+            }
+
+            if (eq_pos != -1)
+            {
+                int rhs_start = eq_pos + 1;
+                char *curr_cls = NULL;
+
+                // Определяем целевой символ (переменную или поле объекта obj.field / this.field) и позицию начала '['
+                Symbol *target_sym = NULL;
+                int bracket_start = i + 1;
+                char target_c_name[1024] = "";
+
+                if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "this") == 0 &&
+                    i + 2 < eq_pos && strcmp(tokens[i + 1].value, ".") == 0)
+                {
+                    Symbol *cls_sym = curr_cls ? symbol_table_lookup(&symbol_table, curr_cls) : NULL;
+                    target_sym = symbol_table_lookup_in_class(cls_sym, tokens[i + 2].value);
+                    snprintf(target_c_name, sizeof(target_c_name), "this->%s", tokens[i + 2].value);
+                    bracket_start = i + 3;
+                }
+                else if (current_token.type == TOKEN_IDENTIFIER)
+                {
+                    Symbol *base_sym = symbol_table_lookup(&symbol_table, current_token.value);
+                    if (base_sym && base_sym->kind == KIND_VARIABLE && base_sym->details.var.type == TYPE_CUSTOM &&
+                        i + 2 < eq_pos && strcmp(tokens[i + 1].value, ".") == 0)
+                    {
+                        Symbol *cls_sym = symbol_table_lookup(&symbol_table, base_sym->details.var.custom_type_name);
+                        target_sym = symbol_table_lookup_in_class(cls_sym, tokens[i + 2].value);
+                        snprintf(target_c_name, sizeof(target_c_name), "%s.%s", current_token.value, tokens[i + 2].value);
+                        bracket_start = i + 3;
+                    }
+                    else
+                    {
+                        target_sym = base_sym;
+                        snprintf(target_c_name, sizeof(target_c_name), "%s", current_token.value);
+                        bracket_start = i + 1;
+                    }
+                }
+
+                // СЛУЧАЙ 1: Присваивание массива целиком (arr = [...] или obj.arr = [[23, 6], [34, 5]])
+                if (target_sym && target_sym->kind == KIND_VARIABLE && target_sym->details.var.is_array &&
+                    bracket_start == eq_pos && tokens[rhs_start].type == TOKEN_BRACKET && strcmp(tokens[rhs_start].value, "[") == 0)
+                {
+                    const char *c_base = datatype_to_c_str(target_sym->details.var.type, target_sym->details.var.custom_type_name);
+                    int close_br = where_square_bracket_end(tokens, semi_pos, rhs_start);
+                    transpile_array_init(tokens, rhs_start, close_br, target_c_name, c_base, target_sym->details.var.array_dimension, curr_cls, output_block_c_code);
+
+                    i = semi_pos;
+                    continue;
+                }
+
+                // СЛУЧАЙ 2: Присваивание элементу массива по индексам (arr[0][1][2] = 5 или obj.arr[0][1] = 5)
+                if (target_sym && target_sym->kind == KIND_VARIABLE && target_sym->details.var.is_array &&
+                    bracket_start < eq_pos && tokens[bracket_start].type == TOKEN_BRACKET && strcmp(tokens[bracket_start].value, "[") == 0)
+                {
+                    const char *c_base = datatype_to_c_str(target_sym->details.var.type, target_sym->details.var.custom_type_name);
+                    int total_dims = target_sym->details.var.array_dimension;
+
+                    char prefix[1024];
+                    snprintf(prefix, sizeof(prefix), "%s", target_c_name);
+
+                    int cursor = bracket_start;
+                    int level = 0;
+                    while (cursor < eq_pos && tokens[cursor].type == TOKEN_BRACKET && strcmp(tokens[cursor].value, "[") == 0)
+                    {
+                        int close_sq = where_square_bracket_end(tokens, eq_pos, cursor);
+                        char idx_expr[512];
+                        transpile_expression(tokens, cursor + 1, close_sq, idx_expr, sizeof(idx_expr), curr_cls);
+
+                        char ptr_stars[64] = "", elem_stars[64] = "";
+                        for (int s = 0; s < total_dims - level; s++)
+                            strcat(ptr_stars, "*");
+                        for (int s = 0; s < total_dims - level - 1; s++)
+                            strcat(elem_stars, "*");
+
+                        snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s = (%s%s)stdRetron_arr_set_size(%s, %s, sizeof(%s%s));\n", prefix, c_base, ptr_stars, prefix, idx_expr, c_base, elem_stars);
+
+                        snprintf(prefix + strlen(prefix), sizeof(prefix) - strlen(prefix), "[%s]", idx_expr);
+                        level++;
+                        cursor = close_sq + 1;
+                    }
+
+                    char rhs_c[4096];
+                    transpile_expression(tokens, rhs_start, semi_pos, rhs_c, sizeof(rhs_c), curr_cls);
+                    snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s = %s;\n", prefix, rhs_c);
+
+                    i = semi_pos;
+                    continue;
+                }
+
+                // СЛУЧАЙ 3: Обычное присваивание переменным, полям и индексам строк (x = 10;, p.age = 30;, obj.name[0] = 'f';)
+                if (!(tokens[rhs_start].type == TOKEN_KEYWORD && strcmp(tokens[rhs_start].value, "new") == 0))
+                {
+                    char lhs_c[1024];
+                    char rhs_c[4096];
+                    transpile_expression(tokens, i, eq_pos, lhs_c, sizeof(lhs_c), curr_cls);
+                    transpile_expression(tokens, rhs_start, semi_pos, rhs_c, sizeof(rhs_c), curr_cls);
+
+                    snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s = %s;\n", lhs_c, rhs_c);
+
+                    i = semi_pos;
+                    continue;
+                }
+            }
+        }
         // объявления объектов
         // echo
         // input

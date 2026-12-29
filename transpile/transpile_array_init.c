@@ -42,8 +42,7 @@ void transpile_array_init(Token tokens[], int open_br, int close_br, const char 
 
     if (elem_count > 0)
     {
-        snprintf(out_buf + strlen(out_buf), MAX_OUTPUT_STRING - strlen(out_buf),
-                 "\t%s = (%s%s)malloc(sizeof(%s%s) * %d);\n", target_expr, c_base_type, stars_ptr, c_base_type, stars_elem, elem_count);
+        snprintf(out_buf + strlen(out_buf), MAX_OUTPUT_STRING - strlen(out_buf), "\t%s = (%s%s)stdRetron_arr_set_size(NULL, %d, sizeof(%s%s));\n", target_expr, c_base_type, stars_ptr, elem_count - 1, c_base_type, stars_elem);
     }
     else
     {
