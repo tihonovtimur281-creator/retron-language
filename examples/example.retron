@@ -70,3 +70,7 @@ char ch = '\n';
 string str45 = str + " Hello";
 string str46 = str45 + str + " ttt";
 int eeee = p.age + arr3[2] * (3 - add(6, 7));
+
+#for(int index = 1, int ji = 0; i < 10; ji++) {
+#    echo "hy";
+#}

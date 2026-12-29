@@ -142,7 +142,6 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                             else
                             {
                                 snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s%s (*%s)(struct %s this);\n", tokens[index_return_type].value, zvezdocki, tokens[index_name_method].value, name_class_token.value);
-
                             }
                             free(zvezdocki);
                         }
@@ -330,5 +329,12 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         // new
         // call function
         // call method
+        // {}
+        if (current_token.type == TOKEN_BRACKET && (strcmp(current_token.value, "{") == 0 || strcmp(current_token.value, "}") == 0))
+        {
+            snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s\n", current_token.value);
+
+            continue;
+        }
     }
 }
