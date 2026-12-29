@@ -2,7 +2,11 @@
 	"configurations": [
 		{
 			"name": "Win32",
-			"includePath": ["${workspaceFolder}"],
+			"includePath": ["${workspaceFolder}/**"],
+			"defines": [
+				"__INTELLISENSE__",
+				"_FORTIFY_SOURCE=0"
+			],
 			"compilerPath": "C:/Users/timur/Home/Programs/Language/gcc-16.2.0-gdb-17.2.90/bin/gcc.exe",
 			"cStandard": "gnu17",
 			"intelliSenseMode": "windows-gcc-x64"
