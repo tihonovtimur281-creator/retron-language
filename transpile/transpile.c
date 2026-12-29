@@ -328,12 +328,5 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         // for while
         // call function
         // call method
-        // {}
-        if (current_token.type == TOKEN_BRACKET && (strcmp(current_token.value, "{") == 0 || strcmp(current_token.value, "}") == 0))
-        {
-            snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s\n", current_token.value);
-
-            continue;
-        }
     }
 }
