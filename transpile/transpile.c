@@ -326,7 +326,6 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         // input
         // if elseif else
         // for while
-        // new
         // call function
         // call method
         // {}
