@@ -527,7 +527,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "input") == 0)
         {
             i++;
-            
+
             int semi_index = i + 1;
 
             snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\tscanf(\"%s\", &%s);\n", "%%s", tokens[i].value);
@@ -540,18 +540,78 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         // call function
         // call method
         // return
+        // return
         if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "return") == 0)
         {
             i++;
-            current_token = tokens[i];
             int semi_index = i;
-            while (!(tokens[semi_index].type == TOKEN_SYMBOLS && strcmp(tokens[semi_index].value, ";") == 0))
+            while (semi_index < end_index && !(tokens[semi_index].type == TOKEN_SYMBOLS && strcmp(tokens[semi_index].value, ";") == 0))
             {
                 semi_index++;
             }
 
-            char c_return_expr[1024];
-            transpile_expression(tokens, i, semi_index, c_return_expr, 1024, NULL);
+            // 1. Пустой return;
+            if (i == semi_index)
+            {
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\treturn;\n");
+                i = semi_index;
+                continue;
+            }
+
+            // 2. Возврат литерала массива: return [ ... ];
+            if (tokens[i].type == TOKEN_BRACKET && strcmp(tokens[i].value, "[") == 0)
+            {
+                // Ищем текущую функцию в таблице символов, чтобы узнать тип и размерность возвращаемого массива
+                Symbol *curr_fnc = NULL;
+                Scope *sc = symbol_table.current_scope;
+                while (sc && sc->parent)
+                {
+                    Scope *parent = sc->parent;
+                    for (int k = 0; k < parent->child_count; k++)
+                    {
+                        if (parent->children[k] == sc)
+                        {
+                            // Ищем в parent символ функции, чей scope совпадает или идёт по порядку
+                            for (int s = 0; s < parent->symbol_count; s++)
+                            {
+                                if (parent->symbols[s].kind == KIND_FUNCTION && parent->symbols[s].details.fnc.is_return_array)
+                                {
+                                    curr_fnc = &parent->symbols[s];
+                                }
+                            }
+                            break;
+                        }
+                    }
+                    if (curr_fnc)
+                        break;
+                    sc = parent;
+                }
+
+                const char *c_base = curr_fnc ? datatype_to_c_str(curr_fnc->details.fnc.return_type, curr_fnc->details.fnc.return_custom_name) : "int";
+                int dims = curr_fnc ? curr_fnc->details.fnc.return_array_dimension : 1;
+
+                char stars[64] = "";
+                for (int s = 0; s < dims; s++)
+                    strcat(stars, "*");
+
+                // Создаём уникальную временную переменную (через номер токена i, чтобы не было конфликтов имён)
+                char tmp_name[64];
+                snprintf(tmp_name, sizeof(tmp_name), "_ret_arr_%d", i);
+
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s%s %s;\n", c_base, stars, tmp_name);
+
+                int close_br = where_square_bracket_end(tokens, semi_index, i);
+                transpile_array_init(tokens, i, close_br, tmp_name, c_base, dims, NULL, output_block_c_code);
+
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\treturn %s;\n", tmp_name);
+
+                i = semi_index;
+                continue;
+            }
+
+            // 3. Обычный return выражения (включая возврат уже существующей переменной-массива: return arr;)
+            char c_return_expr[4096];
+            transpile_expression(tokens, i, semi_index, c_return_expr, sizeof(c_return_expr), NULL);
 
             snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\treturn %s;\n", c_return_expr);
 
