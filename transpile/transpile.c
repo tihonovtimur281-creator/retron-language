@@ -1,7 +1,7 @@
 #include "transpile.h"
 #include "../helpers/expression_parser.h"
 
-static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING]);
+static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING], char *curr_cls);
 
 static const char *type_convert(const char *retron_type)
 {
@@ -199,14 +199,14 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "int main(int argc, char const *argv[])\n{\n");
     // code
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\tsetlocale(LC_ALL, \".UTF-8\");\n\n");
-    transpile_block_code(tokens, 0, token_count, output_string + strlen(output_string));
+    transpile_block_code(tokens, 0, token_count, output_string + strlen(output_string), NULL);
     // }
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\treturn 0;\n}\n");
 }
 // snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "");
 
 // функция для компиляции блока кода
-static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING])
+static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING], char *curr_cls)
 {
     Token current_token;
     if ((start_index == end_index) || (start_index == end_index - 1))
@@ -282,12 +282,12 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                         snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s%s %s;\n", type_array, zvezdochki, name_array);
 
                         int close_br = where_square_bracket_end(tokens, tmp, rhs_start);
-                        transpile_array_init(tokens, rhs_start, close_br, name_array, type_array, dims, NULL, output_block_c_code);
+                        transpile_array_init(tokens, rhs_start, close_br, name_array, type_array, dims, curr_cls, output_block_c_code);
                     }
                     else
                     {
                         char rhs_c[4096];
-                        transpile_expression(tokens, rhs_start, tmp, rhs_c, sizeof(rhs_c), NULL);
+                        transpile_expression(tokens, rhs_start, tmp, rhs_c, sizeof(rhs_c), curr_cls);
                         snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s%s %s = %s;\n", type_array, zvezdochki, name_array, rhs_c);
                     }
 
@@ -347,7 +347,6 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                     end_expr++;
                 }
 
-                char *curr_cls = NULL;
                 char c_expr[8192];
                 transpile_expression(tokens, start_expr, end_expr, c_expr, MAX_OUTPUT_STRING, curr_cls);
 
@@ -374,7 +373,6 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
             if (eq_pos != -1)
             {
                 int rhs_start = eq_pos + 1;
-                char *curr_cls = NULL;
 
                 // Определяем целевой символ (переменную или поле объекта obj.field / this.field) и позицию начала '['
                 Symbol *target_sym = NULL;
@@ -513,7 +511,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 }
 
                 char echo_param[4096] = "";
-                transpile_expression(tokens, i, comma_index, echo_param, sizeof(echo_param), NULL);
+                transpile_expression(tokens, i, comma_index, echo_param, sizeof(echo_param), curr_cls);
 
                 snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\tstdRetron_print(%s);\n", echo_param);
 
@@ -539,7 +537,6 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         // for while
         // call function
         // call method
-        // return
         // return
         if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "return") == 0)
         {
@@ -601,7 +598,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s%s %s;\n", c_base, stars, tmp_name);
 
                 int close_br = where_square_bracket_end(tokens, semi_index, i);
-                transpile_array_init(tokens, i, close_br, tmp_name, c_base, dims, NULL, output_block_c_code);
+                transpile_array_init(tokens, i, close_br, tmp_name, c_base, dims, curr_cls, output_block_c_code);
 
                 snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\treturn %s;\n", tmp_name);
 
@@ -611,7 +608,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
             // 3. Обычный return выражения (включая возврат уже существующей переменной-массива: return arr;)
             char c_return_expr[4096];
-            transpile_expression(tokens, i, semi_index, c_return_expr, sizeof(c_return_expr), NULL);
+            transpile_expression(tokens, i, semi_index, c_return_expr, sizeof(c_return_expr), curr_cls);
 
             snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\treturn %s;\n", c_return_expr);
 
