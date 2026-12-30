@@ -529,5 +529,23 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         // call function
         // call method
         // return
+        if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "return") == 0)
+        {
+            i++;
+            current_token = tokens[i];
+            int semi_index = i;
+            while (!(tokens[semi_index].type == TOKEN_SYMBOLS && strcmp(tokens[semi_index].value, ";") == 0))
+            {
+                semi_index++;
+            }
+
+            char c_return_expr[1024];
+            transpile_expression(tokens, i, semi_index, c_return_expr, 1024, NULL);
+
+            snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\treturn %s;\n", c_return_expr);
+
+            i = semi_index;
+            continue;
+        }
     }
 }
