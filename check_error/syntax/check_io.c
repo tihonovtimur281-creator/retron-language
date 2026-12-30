@@ -47,6 +47,19 @@ int check_io(char errors[MAX_ERRORS][MAX_ERRORS_VALUE_LEN], int error_count, Tok
                             i += 3;
                             expect_param = false;
                         }
+                        else if (current_token.type == TOKEN_IDENTIFIER && tokens[i + 1].type == TOKEN_BRACKET && strcmp(tokens[i + 1].value, "[") == 0)
+                        {
+                            i += 4;
+                            current_token = tokens[i];
+
+                            while (current_token.type == TOKEN_BRACKET && strcmp(current_token.value, "[")==0)
+                            {
+                                i += 3;
+                                current_token = tokens[i];
+                            }
+                            
+                            expect_param = false;
+                        }
                         else if (current_token.type == TOKEN_IDENTIFIER || current_token.type == TOKEN_BOOL || current_token.type == TOKEN_CHAR || current_token.type == TOKEN_NUMBER || current_token.type == TOKEN_STRING)
                         {
                             i++;
