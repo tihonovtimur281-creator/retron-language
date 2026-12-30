@@ -66,6 +66,9 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     for (int i = 0; i < token_count; i++)
     {
         current_token = tokens[i];
+
+        int start_body_class = -1;
+
         if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "class") == 0)
         {
             current_token = tokens[++i];
@@ -74,6 +77,9 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
 
             i++;
             current_token = tokens[i];
+
+            start_body_class = i;
+
             int end_index = where_figure_bracket_end(tokens, token_count, i);
             while (i < end_index)
             {
@@ -182,8 +188,10 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                 current_token = tokens[i];
             }
             snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "} %s;\n", name_class_token.value);
-            // realisation method
+            // realisation method returned array and no
+            i = start_body_class;
             // realisation constructor
+            i = start_body_class;
         }
     }
     // function возвращающие массив и нет
@@ -468,10 +476,58 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
         }
         // объявления объектов
         // echo
+        if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "echo") == 0)
+        {
+            i++;
+            int semi_index = i;
+            while (!(tokens[semi_index].type == TOKEN_SYMBOLS && strcmp(tokens[semi_index].value, ";") == 0))
+            {
+                semi_index++;
+            }
+
+            while (i < semi_index)
+            {
+                int comma_index = i;
+                int depth_round = 0;
+                int depth_square = 0;
+
+                // Ищем запятую только на верхнем уровне (вне скобок функций и массивов) или конец инструкции ';'
+                while (comma_index < semi_index)
+                {
+                    if (tokens[comma_index].type == TOKEN_BRACKET)
+                    {
+                        if (strcmp(tokens[comma_index].value, "(") == 0)
+                            depth_round++;
+                        else if (strcmp(tokens[comma_index].value, ")") == 0)
+                            depth_round--;
+                        else if (strcmp(tokens[comma_index].value, "[") == 0)
+                            depth_square++;
+                        else if (strcmp(tokens[comma_index].value, "]") == 0)
+                            depth_square--;
+                    }
+                    else if (depth_round == 0 && depth_square == 0 && tokens[comma_index].type == TOKEN_SYMBOLS && strcmp(tokens[comma_index].value, ",") == 0)
+                    {
+                        break;
+                    }
+                    comma_index++;
+                }
+
+                char echo_param[4096] = "";
+                transpile_expression(tokens, i, comma_index, echo_param, sizeof(echo_param), NULL);
+
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\tstdRetron_print(%s);\n", echo_param);
+
+                i = comma_index + 1;
+            }
+
+            i = semi_index;
+            continue;
+        }
         // input
         // if elseif else
         // for while
         // call function
         // call method
+        // return
     }
 }
