@@ -2,7 +2,7 @@
 
 echo Compiling start.
 
-call "%~dp0build_transpile.bat"
+call "%~dp0build_transpiler.bat"
 
 if %errorlevel% neq 0 (
     echo Compiling Error!
