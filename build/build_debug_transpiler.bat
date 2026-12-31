@@ -10,7 +10,7 @@ if not exist debug mkdir debug
 
 cd ..
 
-set GCC_FLAGS = -g3 -DDEBUG -finput-charset=UTF-8 -fexec-charset=UTF-8
+set GCC_FLAGS =-g3 -O0 -DDEBUG -finput-charset=UTF-8 -fexec-charset=UTF-8
 
 echo [1/5] Build retron_core.dll {Debug}...
 gcc -shared -DRETRON_CORE_EXPORTS %GCC_FLAGS% lexer.c symbol_table.c helpers\print_tokens.c helpers\where_bracket_end.c helpers\expression_parser.c -o output\debug\retron_core.dll
@@ -29,5 +29,5 @@ gcc -shared -DRETRON_TRANSPILE_EXPORTS %GCC_FLAGS% transpile\transpile.c transpi
 if %errorlevel% neq 0 exit /b %errorlevel%
 
 echo [5/5] Build retron.exe {Debug}...
-gcc %GCC_FLAGS% -Wl,--stack,16777216 main.c output\debug\retron_core.dll output\debug\retron_syntax.dll output\debug\retron_semantic.dll output\retron_transpile.dll -o output\debug\retron.exe
+gcc %GCC_FLAGS% -Wl,--stack,16777216 main.c output\debug\retron_core.dll output\debug\retron_syntax.dll output\debug\retron_semantic.dll output\debug\retron_transpile.dll -o output\debug\retron.exe
 if %errorlevel% neq 0 exit /b %errorlevel%

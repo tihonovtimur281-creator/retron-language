@@ -4,7 +4,7 @@ cd /d "%~dp0.."
 
 if not exist output mkdir output
 
-set GCC_FLAGS = -s -DNDEBUG -finput-charset=UTF-8 -fexec-charset=UTF-8
+set GCC_FLAGS =-s -DNDEBUG -finput-charset=UTF-8 -fexec-charset=UTF-8
 
 echo [1/5] Build retron_core.dll...
 gcc -shared -DRETRON_CORE_EXPORTS %GCC_FLAGS% lexer.c symbol_table.c helpers\print_tokens.c helpers\where_bracket_end.c helpers\expression_parser.c -o output\retron_core.dll
