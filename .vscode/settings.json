@@ -1,0 +1,21 @@
+{
+	"[c]": {
+		"editor.defaultFormatter": "ms-vscode.cpptools"
+	},
+
+	"cSpell.diagnosticLevel": "Hint",
+	"cSpell.language": "en,ru",
+	"cSpell.blockCheckingWhenTextChunkSizeGreaterThan": 5000,
+	"cSpell.words": ["retron", "лексер", "кодогенерация"],
+    "cSpell.useGitignore": false,
+
+	"files.autoSave": "afterDelay",
+
+	"editor.tabSize": 4,
+	"editor.formatOnSave": true,
+	"editor.wordWrap": "wordWrapColumn",
+	"editor.wordWrapColumn": 140,
+	"editor.wrappingIndent": "same",
+
+	"C_Cpp.inlayHints.parameterNames.enabled": true,
+}
