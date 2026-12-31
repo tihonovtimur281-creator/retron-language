@@ -1,7 +1,7 @@
 #include "transpile.h"
 #include "../helpers/expression_parser.h"
 
-static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING], char *curr_cls);
+static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING], char *curr_cls, int token_count);
 
 static const char *type_convert(const char *retron_type)
 {
@@ -199,14 +199,14 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "int main(int argc, char const *argv[])\n{\n");
     // code
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\tsetlocale(LC_ALL, \".UTF-8\");\n\n");
-    transpile_block_code(tokens, 0, token_count, output_string + strlen(output_string), NULL);
+    transpile_block_code(tokens, 0, token_count, output_string + strlen(output_string), NULL, token_count);
     // }
     snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\treturn 0;\n}\n");
 }
 // snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "");
 
 // функция для компиляции блока кода
-static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING], char *curr_cls)
+static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING], char *curr_cls, int token_count)
 {
     Token current_token;
     if ((start_index == end_index) || (start_index == end_index - 1))
@@ -534,6 +534,86 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
             continue;
         }
         // if elseif else
+        if (current_token.type == TOKEN_KEYWORD && (strcmp(current_token.value, "if") == 0 || strcmp(current_token.value, "elseif") == 0 || strcmp(current_token.value, "else") == 0))
+        {
+            if (strcmp(current_token.value, "if") == 0)
+            {
+                current_token = tokens[++i];
+
+                int end_condition = where_round_bracket_end(tokens, token_count, i);
+
+                char c_condition[1024];
+                transpile_expression(tokens, i + 1, end_condition, c_condition, 1024, curr_cls);
+
+                i = end_condition + 1;
+
+                symbol_table_step_into_next_child(&symbol_table);
+
+                int end_body_if = where_figure_bracket_end(tokens, token_count, i);
+                i++;
+                current_token = tokens[i];
+
+                char c_body_if[MAX_OUTPUT_STRING];
+                c_body_if[0] = '\0';
+                transpile_block_code(tokens, i, end_body_if, c_body_if, curr_cls, token_count);
+
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\tif (%s)\n\t{\n%s\n\t}\n", c_condition, c_body_if);
+
+                i = end_body_if;
+                current_token = tokens[i];
+                symbol_table_exit_scope(&symbol_table);
+                continue;
+            }
+            else if (strcmp(current_token.value, "elseif") == 0)
+            {
+                current_token = tokens[++i];
+
+                int end_condition = where_round_bracket_end(tokens, token_count, i);
+
+                char c_condition[1024];
+                transpile_expression(tokens, i + 1, end_condition, c_condition, 1024, curr_cls);
+
+                i = end_condition + 1;
+
+                symbol_table_step_into_next_child(&symbol_table);
+
+                int end_body_elseif = where_figure_bracket_end(tokens, token_count, i);
+                i++;
+                current_token = tokens[i];
+
+                char c_body_elseif[MAX_OUTPUT_STRING];
+                c_body_elseif[0] = '\0';
+                transpile_block_code(tokens, i, end_body_elseif, c_body_elseif, curr_cls, token_count);
+
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\telse if (%s)\n\t{\n%s\n\t}\n", c_condition, c_body_elseif);
+
+                i = end_body_elseif;
+                current_token = tokens[i];
+                symbol_table_exit_scope(&symbol_table);
+                continue;
+            }
+            else if (strcmp(current_token.value, "else") == 0)
+            {
+                current_token = tokens[++i];
+
+                symbol_table_step_into_next_child(&symbol_table);
+
+                int end_body_elseif = where_figure_bracket_end(tokens, token_count, i);
+                i++;
+                current_token = tokens[i];
+
+                char c_body_elseif[MAX_OUTPUT_STRING];
+                c_body_elseif[0] = '\0';
+                transpile_block_code(tokens, i, end_body_elseif, c_body_elseif, curr_cls, token_count);
+
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\telse \n\t{\n%s\n\t}\n", c_body_elseif);
+
+                i = end_body_elseif;
+                current_token = tokens[i];
+                symbol_table_exit_scope(&symbol_table);
+                continue;
+            }
+        }
         // for while
         // call function
         // call method
