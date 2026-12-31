@@ -23,5 +23,5 @@ gcc -shared -DRETRON_TRANSPILE_EXPORTS %GCC_FLAGS% transpile\transpile.c transpi
 if %errorlevel% neq 0 exit /b %errorlevel%
 
 echo [5/5] Build retron.exe...
-gcc %GCC_FLAGS% -Wl,--stack,16777216 main.c output\retron_core.dll output\retron_syntax.dll output\retron_semantic.dll output\retron_transpile.dll -o output\retron.exe
+gcc %GCC_FLAGS% -Wl,--stack,134217728 main.c output\retron_core.dll output\retron_syntax.dll output\retron_semantic.dll output\retron_transpile.dll -o output\retron.exe
 if %errorlevel% neq 0 exit /b %errorlevel%

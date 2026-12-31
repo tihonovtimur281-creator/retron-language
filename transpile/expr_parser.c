@@ -187,16 +187,18 @@ void parse_mul(Token tokens[], int *pos, int end, const char *curr_cls, char *ou
         info->type = TYPE_DOUBLE;
     }
 }
-// + - == != > < >= <= || &&
-void parse_expr_range(Token tokens[], int *pos, int end, const char *curr_cls, char *out, int max_len, ExprInfo *info)
+// + и - (включая конкатенацию строк)
+static void parse_add(Token tokens[], int *pos, int end, const char *curr_cls, char *out, int max_len, ExprInfo *info)
 {
     parse_mul(tokens, pos, end, curr_cls, out, max_len, info);
 
     while (*pos < end && tokens[*pos].type == TOKEN_OPERATOR)
     {
         const char *op = tokens[*pos].value;
-        (*pos)++;
+        if (strcmp(op, "+") != 0 && strcmp(op, "-") != 0)
+            break;
 
+        (*pos)++;
         char right[2048];
         ExprInfo right_info;
         parse_mul(tokens, pos, end, curr_cls, right, sizeof(right), &right_info);
@@ -209,11 +211,6 @@ void parse_expr_range(Token tokens[], int *pos, int end, const char *curr_cls, c
             snprintf(out, max_len, "stdRetron_sum_strings(%s, %s)", left, right);
             info->type = TYPE_STRING;
         }
-        else if ((strcmp(op, "==") == 0 || strcmp(op, "!=") == 0) && (info->type == TYPE_STRING || right_info.type == TYPE_STRING))
-        {
-            snprintf(out, max_len, "(strcmp(%s, %s) %s 0)", left, right, op);
-            info->type = TYPE_BOOL;
-        }
         else
         {
             snprintf(out, max_len, "%s %s %s", left, op, right);
@@ -221,6 +218,64 @@ void parse_expr_range(Token tokens[], int *pos, int end, const char *curr_cls, c
         }
     }
 }
+
+// Сравнения: ==, !=, <, >, <=, >=
+static void parse_cmp(Token tokens[], int *pos, int end, const char *curr_cls, char *out, int max_len, ExprInfo *info)
+{
+    parse_add(tokens, pos, end, curr_cls, out, max_len, info);
+
+    while (*pos < end && tokens[*pos].type == TOKEN_OPERATOR)
+    {
+        const char *op = tokens[*pos].value;
+        if (strcmp(op, "==") != 0 && strcmp(op, "!=") != 0 &&
+            strcmp(op, "<") != 0 && strcmp(op, ">") != 0 &&
+            strcmp(op, "<=") != 0 && strcmp(op, ">=") != 0)
+            break;
+
+        (*pos)++;
+        char right[2048];
+        ExprInfo right_info;
+        parse_add(tokens, pos, end, curr_cls, right, sizeof(right), &right_info);
+
+        char left[2048];
+        snprintf(left, sizeof(left), "%s", out);
+
+        if ((strcmp(op, "==") == 0 || strcmp(op, "!=") == 0) && (info->type == TYPE_STRING || right_info.type == TYPE_STRING))
+        {
+            snprintf(out, max_len, "(strcmp(%s, %s) %s 0)", left, right, op);
+        }
+        else
+        {
+            snprintf(out, max_len, "%s %s %s", left, op, right);
+        }
+        info->type = TYPE_BOOL;
+    }
+}
+
+// Логические операторы: && и ||
+void parse_expr_range(Token tokens[], int *pos, int end, const char *curr_cls, char *out, int max_len, ExprInfo *info)
+{
+    parse_cmp(tokens, pos, end, curr_cls, out, max_len, info);
+
+    while (*pos < end && tokens[*pos].type == TOKEN_OPERATOR)
+    {
+        const char *op = tokens[*pos].value;
+        if (strcmp(op, "&&") != 0 && strcmp(op, "||") != 0)
+            break;
+
+        (*pos)++;
+        char right[2048];
+        ExprInfo right_info;
+        parse_cmp(tokens, pos, end, curr_cls, right, sizeof(right), &right_info);
+
+        char left[2048];
+        snprintf(left, sizeof(left), "%s", out);
+
+        snprintf(out, max_len, "%s %s %s", left, op, right);
+        info->type = TYPE_BOOL;
+    }
+}
+
 
 void transpile_expression(Token tokens[], int expr_start, int expr_end, char *out_expr, int max_len, const char *curr_cls)
 {
