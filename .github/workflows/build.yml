@@ -2,9 +2,9 @@ name: Build Retron compiler
 
 on:
   pull_request:
-    branches: [ main ]
+    branches: [main]
   push:
-    branches: [ main]
+    branches: [main]
 
 jobs:
   build-windows:
@@ -12,6 +12,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      
+
       - name: Build compiler
-        run: ./build/build_transpile.bat
+        run: ./build/build_transpiler.bat
