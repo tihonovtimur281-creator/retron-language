@@ -1,0 +1,21 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Сборка",
+			"type": "shell",
+			"command": "${workspaceFolder}/build/build_transpile.bat",
+			"detail": "Сборка компилятора языка Retron",
+			"group": "build",
+			"icon": { "id": "wrench" },
+		},
+		{
+			"label": "Сборка и запуск",
+			"type": "shell",
+			"command": "${workspaceFolder}/build/build_and_run_transpile.bat",
+			"detail": "Сборка компилятора языка Retron и запуск компиляции файла example.retron",
+			"group": "build",
+			"icon": { "id": "run" },
+		}
+	]
+}
