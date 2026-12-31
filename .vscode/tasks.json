@@ -16,6 +16,14 @@
 			"detail": "Сборка компилятора языка Retron и запуск компиляции файла example.retron",
 			"group": "build",
 			"icon": { "id": "run" },
-		}
+		},
+        {
+            "label": "Отладочная сборка",
+            "type": "shell",
+            "command": "${workspaceFolder}/build/build_debug_transpiler.bat",
+            "detail": "Отладочная сборка компилятора языка Retron",
+            "group": "build",
+			"icon": { "id": "debug" },
+        }
 	]
 }
