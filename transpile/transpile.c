@@ -1,7 +1,7 @@
 #include "transpile.h"
 #include "../helpers/expression_parser.h"
 
-static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING], char *curr_cls, int token_count);
+static void transpile_block_code(Token tokens[], int start_index, int end_index, char *output_block_c_code, char *curr_cls, int token_count);
 
 static const char *type_convert(const char *retron_type)
 {
@@ -206,7 +206,7 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
 // snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "");
 
 // функция для компиляции блока кода
-static void transpile_block_code(Token tokens[], int start_index, int end_index, char output_block_c_code[MAX_OUTPUT_STRING], char *curr_cls, int token_count)
+static void transpile_block_code(Token tokens[], int start_index, int end_index, char *output_block_c_code, char *curr_cls, int token_count)
 {
     Token current_token;
     if ((start_index == end_index) || (start_index == end_index - 1))
@@ -542,8 +542,8 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
                 int end_condition = where_round_bracket_end(tokens, token_count, i);
 
-                char c_condition[1024];
-                transpile_expression(tokens, i + 1, end_condition, c_condition, 1024, curr_cls);
+                char c_condition[8192];
+                transpile_expression(tokens, i + 1, end_condition, c_condition, 8192, curr_cls);
 
                 i = end_condition + 1;
 
@@ -553,7 +553,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 i++;
                 current_token = tokens[i];
 
-                char c_body_if[MAX_OUTPUT_STRING];
+                char c_body_if[65536];
                 c_body_if[0] = '\0';
                 transpile_block_code(tokens, i, end_body_if, c_body_if, curr_cls, token_count);
 
@@ -570,8 +570,8 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
                 int end_condition = where_round_bracket_end(tokens, token_count, i);
 
-                char c_condition[1024];
-                transpile_expression(tokens, i + 1, end_condition, c_condition, 1024, curr_cls);
+                char c_condition[8192];
+                transpile_expression(tokens, i + 1, end_condition, c_condition, 8192, curr_cls);
 
                 i = end_condition + 1;
 
@@ -581,7 +581,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 i++;
                 current_token = tokens[i];
 
-                char c_body_elseif[MAX_OUTPUT_STRING];
+                char c_body_elseif[65536];
                 c_body_elseif[0] = '\0';
                 transpile_block_code(tokens, i, end_body_elseif, c_body_elseif, curr_cls, token_count);
 
@@ -598,23 +598,124 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
                 symbol_table_step_into_next_child(&symbol_table);
 
-                int end_body_elseif = where_figure_bracket_end(tokens, token_count, i);
+                int end_body_else = where_figure_bracket_end(tokens, token_count, i);
                 i++;
                 current_token = tokens[i];
 
-                char c_body_elseif[MAX_OUTPUT_STRING];
-                c_body_elseif[0] = '\0';
-                transpile_block_code(tokens, i, end_body_elseif, c_body_elseif, curr_cls, token_count);
+                char c_body_else[65536];
+                c_body_else[0] = '\0';
+                transpile_block_code(tokens, i, end_body_else, c_body_else, curr_cls, token_count);
 
-                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\telse \n\t{\n%s\n\t}\n", c_body_elseif);
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\telse \n\t{\n%s\n\t}\n", c_body_else);
 
-                i = end_body_elseif;
+                i = end_body_else;
                 current_token = tokens[i];
                 symbol_table_exit_scope(&symbol_table);
                 continue;
             }
         }
         // for while
+        if (current_token.type == TOKEN_KEYWORD && (strcmp(current_token.value, "for") == 0 || strcmp(current_token.value, "while") == 0))
+        {
+            if (strcmp(current_token.value, "for") == 0)
+            {
+
+                current_token = tokens[++i]; // '('
+
+                symbol_table_step_into_next_child(&symbol_table);
+
+                int end_round_bracket_end = where_round_bracket_end(tokens, token_count, i);
+
+                int first_semi = i + 1;
+                while (first_semi < end_round_bracket_end && !(tokens[first_semi].type == TOKEN_SYMBOLS && strcmp(tokens[first_semi].value, ";") == 0))
+                {
+                    first_semi++;
+                }
+
+                int second_semi = first_semi + 1;
+                while (second_semi < end_round_bracket_end && !(tokens[second_semi].type == TOKEN_SYMBOLS && strcmp(tokens[second_semi].value, ";") == 0))
+                {
+                    second_semi++;
+                }
+
+                // инициализация (int i = 0 или i = 0) без \t и \n
+                char c_for_param1[1024] = "";
+                int p1_start = i + 1;
+                if (p1_start < first_semi)
+                {
+                    if (tokens[p1_start].type == TOKEN_TYPE)
+                    {
+                        char rhs[512] = "";
+                        transpile_expression(tokens, p1_start + 3, first_semi, rhs, sizeof(rhs), curr_cls);
+                        snprintf(c_for_param1, sizeof(c_for_param1), "%s %s = %s", type_convert(tokens[p1_start].value), tokens[p1_start + 1].value, rhs);
+                    }
+                    else
+                    {
+                        char rhs[512] = "";
+                        transpile_expression(tokens, p1_start + 2, first_semi, rhs, sizeof(rhs), curr_cls);
+                        snprintf(c_for_param1, sizeof(c_for_param1), "%s = %s", tokens[p1_start].value, rhs);
+                    }
+                }
+
+                // условие (i < 5)
+                char c_for_param2[1024] = "";
+                if (first_semi + 1 < second_semi)
+                {
+                    transpile_expression(tokens, first_semi + 1, second_semi, c_for_param2, sizeof(c_for_param2), curr_cls);
+                }
+
+                // шаг (i++, i--, или присваивание i = i + 1)
+                char c_for_param3[1024] = "";
+                int p3_start = second_semi + 1;
+                if (p3_start < end_round_bracket_end)
+                {
+                    int eq_idx = -1;
+                    for (int k = p3_start; k < end_round_bracket_end; k++)
+                    {
+                        if (tokens[k].type == TOKEN_OPERATOR && strcmp(tokens[k].value, "=") == 0)
+                        {
+                            eq_idx = k;
+                            break;
+                        }
+                    }
+
+                    if (eq_idx != -1)
+                    {
+                        char lhs[512] = "", rhs[512] = "";
+                        transpile_expression(tokens, p3_start, eq_idx, lhs, sizeof(lhs), curr_cls);
+                        transpile_expression(tokens, eq_idx + 1, end_round_bracket_end, rhs, sizeof(rhs), curr_cls);
+                        snprintf(c_for_param3, sizeof(c_for_param3), "%s = %s", lhs, rhs);
+                    }
+                    else
+                    {
+                        for (int k = p3_start; k < end_round_bracket_end; k++)
+                        {
+                            snprintf(c_for_param3 + strlen(c_for_param3), sizeof(c_for_param3) - strlen(c_for_param3), "%s", tokens[k].value);
+                        }
+                    }
+                }
+
+                i = end_round_bracket_end + 1;
+                current_token = tokens[i];
+
+                int end_for_body = where_figure_bracket_end(tokens, token_count, i);
+
+                char c_for_body[65536];
+                c_for_body[0] = '\0';
+                transpile_block_code(tokens, i + 1, end_for_body, c_for_body, curr_cls, token_count);
+
+
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\tfor (%s; %s; %s)\n\t{\n%s\t}\n", c_for_param1, c_for_param2, c_for_param3, c_for_body);
+
+                i = end_for_body;
+                current_token = tokens[i];
+                symbol_table_exit_scope(&symbol_table);
+                continue;
+            }
+            else if (strcmp(current_token.value, "while") == 0)
+            {
+            }
+        }
         // call function
         // call method
         // return

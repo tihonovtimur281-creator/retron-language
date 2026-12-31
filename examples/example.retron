@@ -73,9 +73,6 @@ int eeee = p.age + arr3[2] * (3 - add(6, 7));
 str46 = str46 + " eee";
 eeee = eeee - 45;
 
-#for(int index = 1, int ji = 0; i < 10; ji++) {
-#    echo "hy";
-#}
 Person p1 = new Person("name", 34);
 
 echo arr[0];
