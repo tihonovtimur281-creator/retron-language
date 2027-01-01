@@ -1,0 +1,14 @@
+{
+	"recommendations": [
+		"bat-snippets.bat-snippets",
+		"ms-vscode.cpptools",
+		"ms-vscode.cpp-devtools",
+		"streetsidesoftware.code-spell-checker",
+		"usernamehw.errorlens",
+		"me-dutour-mathieu.vscode-github-actions",
+		"donjayamanne.githistory",
+		"mhutchie.git-graph",
+		"streetsidesoftware.code-spell-checker-russian",
+		"ms-ceintl.vscode-language-pack-ru"
+	]
+}
