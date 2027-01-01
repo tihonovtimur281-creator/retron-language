@@ -528,7 +528,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
             int semi_index = i + 1;
 
-            snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\tscanf(\"%s\", &%s);\n", "%%s", tokens[i].value);
+            snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\tscanf(\"%s\", %s);\n", "%%s", tokens[i].value);
 
             i = semi_index;
             continue;
