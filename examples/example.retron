@@ -76,3 +76,7 @@ eeee = eeee - 45;
 Person p1 = new Person("name", 34);
 
 echo arr[0];
+while(arr[0] <= 56 || p.name == "nam" + "e")
+{
+    echo "true";
+}

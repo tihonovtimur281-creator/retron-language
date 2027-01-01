@@ -714,6 +714,31 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
             }
             else if (strcmp(current_token.value, "while") == 0)
             {
+                current_token = tokens[++i];
+
+                int end_condition = where_round_bracket_end(tokens, token_count, i);
+
+                char c_while_condition[8192];
+                c_while_condition[0] = '\0';
+                transpile_expression(tokens, i + 1, end_condition, c_while_condition, 8192, curr_cls);
+
+                i = end_condition + 1;
+                current_token = tokens[i];
+
+                symbol_table_step_into_next_child(&symbol_table);
+
+                int end_while_body = where_figure_bracket_end(tokens, token_count, i);
+
+                char c_while_body[65536];
+                c_while_body[0] = '\0';
+                transpile_block_code(tokens, i+1, end_while_body, c_while_body, curr_cls, token_count);
+
+                snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\twhile (%s)\n\t{\n\t%s\n\t}\n", c_while_condition, c_while_body);
+
+                i = end_while_body;
+                current_token = tokens[i];
+                symbol_table_exit_scope(&symbol_table);
+                continue;
             }
         }
         // call function
