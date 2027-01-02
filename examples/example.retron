@@ -30,6 +30,7 @@ p.age = 30;
 p.name = "zalupa";
 
 p.get_value();
+add(78, 99);
 
 fun -> int add(int a, int b) {
     return a + b;

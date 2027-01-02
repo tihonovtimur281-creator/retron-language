@@ -152,11 +152,11 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                         {
                             if (strlen(params) != 0)
                             {
-                                snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s (*%s)(struct %s this, %s);\n", tokens[index_return_type].value, tokens[index_name_method].value, name_class_token.value, params);
+                                snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s (*%s)(struct %s *this, %s);\n", tokens[index_return_type].value, tokens[index_name_method].value, name_class_token.value, params);
                             }
                             else
                             {
-                                snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s (*%s)(struct %s this);\n", tokens[index_return_type].value, tokens[index_name_method].value, name_class_token.value);
+                                snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s (*%s)(struct %s *this);\n", tokens[index_return_type].value, tokens[index_name_method].value, name_class_token.value);
                             }
                         }
                     }
@@ -172,11 +172,11 @@ void transpile(Token tokens[], int token_count, char output_string[MAX_OUTPUT_ST
                             }
                             if (strlen(params) != 0)
                             {
-                                snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s%s (*%s)(struct %s this, %s);\n", tokens[index_return_type].value, zvezdocki, tokens[index_name_method].value, name_class_token.value, params);
+                                snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s%s (*%s)(struct %s *this, %s);\n", tokens[index_return_type].value, zvezdocki, tokens[index_name_method].value, name_class_token.value, params);
                             }
                             else
                             {
-                                snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s%s (*%s)(struct %s this);\n", tokens[index_return_type].value, zvezdocki, tokens[index_name_method].value, name_class_token.value);
+                                snprintf(output_string + strlen(output_string), MAX_OUTPUT_STRING - strlen(output_string), "\t%s%s (*%s)(struct %s *this);\n", tokens[index_return_type].value, zvezdocki, tokens[index_name_method].value, name_class_token.value);
                             }
                             free(zvezdocki);
                         }
@@ -704,7 +704,6 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 c_for_body[0] = '\0';
                 transpile_block_code(tokens, i + 1, end_for_body, c_for_body, curr_cls, token_count);
 
-
                 snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\tfor (%s; %s; %s)\n\t{\n%s\t}\n", c_for_param1, c_for_param2, c_for_param3, c_for_body);
 
                 i = end_for_body;
@@ -731,7 +730,7 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
 
                 char c_while_body[65536];
                 c_while_body[0] = '\0';
-                transpile_block_code(tokens, i+1, end_while_body, c_while_body, curr_cls, token_count);
+                transpile_block_code(tokens, i + 1, end_while_body, c_while_body, curr_cls, token_count);
 
                 snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\twhile (%s)\n\t{\n\t%s\n\t}\n", c_while_condition, c_while_body);
 
@@ -741,8 +740,23 @@ static void transpile_block_code(Token tokens[], int start_index, int end_index,
                 continue;
             }
         }
-        // call function
-        // call method
+        // call method и call function или this.get_value();)
+        if ((current_token.type == TOKEN_IDENTIFIER || (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "this") == 0)) && ((tokens[i + 1].type == TOKEN_BRACKET && strcmp(tokens[i + 1].value, "(") == 0) || (tokens[i + 1].type == TOKEN_SYMBOLS && strcmp(tokens[i + 1].value, ".") == 0)))
+        {
+            int semi_index = i;
+            while (!(tokens[semi_index].type == TOKEN_SYMBOLS && strcmp(tokens[semi_index].value, ";") == 0))
+            {
+                semi_index++;
+            }
+
+            char c_call[4096] = "";
+            transpile_expression(tokens, i, semi_index, c_call, sizeof(c_call), curr_cls);
+
+            snprintf(output_block_c_code + strlen(output_block_c_code), MAX_OUTPUT_STRING - strlen(output_block_c_code), "\t%s;\n", c_call);
+
+            i = semi_index;
+            continue;
+        }
         // return
         if (current_token.type == TOKEN_KEYWORD && strcmp(current_token.value, "return") == 0)
         {
